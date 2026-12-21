@@ -1,45 +1,26 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
+import { useCallback } from 'react';
+import type { JSX } from 'react';
+import { Alert, StatusBar, useColorScheme } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { RecipeFormScreen } from './src/screens/RecipeFormScreen';
+import type { RecipeDraft } from './src/types/recipe';
 
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
-
-function App() {
+function App(): JSX.Element {
   const isDarkMode = useColorScheme() === 'dark';
+  const handleSave = useCallback((draft: RecipeDraft): void => {
+    console.info('Recipe draft received for development testing:', draft);
+    Alert.alert('Draft received', 'The draft was received. It has not been persisted.');
+  }, []);
+  const handleCancel = useCallback((): void => {
+    Alert.alert('Form cancelled', 'The temporary development form is still open.');
+  }, []);
 
   return (
     <SafeAreaProvider>
       <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
+      <RecipeFormScreen mode="create" onCancel={handleCancel} onSave={handleSave} />
     </SafeAreaProvider>
   );
 }
-
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-});
 
 export default App;

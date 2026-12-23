@@ -16,10 +16,12 @@
     "react-native": "0.89.1",
     "react-native-file-access": "^4.0.4",
     "react-native-image-picker": "^8.3.0",
+    "react-native-mmkv": "^4.3.2",
     "react-native-nitro-image": "0.15.2",
     "react-native-nitro-modules": "0.37.2",
     "react-native-safe-area-context": "^5.5.2",
-    "react-native-vision-camera": "5.2.5"
+    "react-native-vision-camera": "5.2.5",
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

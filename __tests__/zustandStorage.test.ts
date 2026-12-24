@@ -7,8 +7,7 @@ jest.mock('react-native-mmkv', () => ({
   })),
 }));
 
-import { storage } from '../src/storage/mmkv';
-import { zustandStorage } from '../src/storage/zustandStorage';
+import { storage, zustandStorage } from '../src/store/storage';
 
 describe('zustandStorage', () => {
   afterEach(() => {

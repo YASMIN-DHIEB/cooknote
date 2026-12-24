@@ -58,11 +58,12 @@ export function LoginScreen() {
         />
 
         <Pressable
-          testID="toggle-password"
-          onPress={() => setPasswordVisible(visible => !visible)}>
-          <Text style={styles.link}>
-            {isPasswordVisible ? 'Hide password' : 'Show password'}
-          </Text>
+            accessibilityRole="button"
+            testID="toggle-password"
+            onPress={() => setPasswordVisible(visible => !visible)}>
+            <Text style={styles.link}>
+                {isPasswordVisible ? 'Hide password' : 'Show password'}
+            </Text>
         </Pressable>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}

@@ -43,7 +43,6 @@ export const useAuthStore = create<AuthState & AuthActions>()(
           if (invalid) {
             return fail(invalid);
           }
-
           const email = normalizeEmail(input.email);
           if (get().users.some(user => user.email === email)) {
             return fail('This email is already used.');

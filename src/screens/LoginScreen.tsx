@@ -1,6 +1,8 @@
+
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,10 +16,19 @@ export function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isPasswordVisible, setPasswordVisible] = useState(false);
+
   const login = useAuthStore(state => state.login);
   const status = useAuthStore(state => state.status);
   const error = useAuthStore(state => state.error);
   const isLoading = status === 'loading';
+
+  const handleLogin = async () => {
+    const success = await login(email, password);
+
+    if (success) {
+      Alert.alert('Success', 'Login successful!');
+    }
+  };
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -45,10 +56,10 @@ export function LoginScreen() {
           style={styles.input}
           value={password}
         />
+
         <Pressable
-          accessibilityRole="button"
-          onPress={() => setPasswordVisible(visible => !visible)}
-          testID="toggle-password">
+          testID="toggle-password"
+          onPress={() => setPasswordVisible(visible => !visible)}>
           <Text style={styles.link}>
             {isPasswordVisible ? 'Hide password' : 'Show password'}
           </Text>
@@ -57,11 +68,11 @@ export function LoginScreen() {
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
         <Pressable
+          testID="login-button"
           accessibilityRole="button"
           disabled={isLoading}
-          onPress={() => login(email, password)}
-          style={styles.button}
-          testID="login-button">
+          onPress={handleLogin}
+          style={styles.button}>
           {isLoading ? (
             <ActivityIndicator color="#FFFFFF" />
           ) : (

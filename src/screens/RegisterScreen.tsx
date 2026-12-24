@@ -62,7 +62,6 @@ export function RegisterScreen() {
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>Create an account</Text>
-
         {FIELDS.map(field => (
           <View key={field.key} style={styles.field}>
             <Text style={styles.label}>{field.label}</Text>
@@ -82,7 +81,6 @@ export function RegisterScreen() {
         ))}
 
         {storeError ? <Text style={styles.error}>{storeError}</Text> : null}
-
         <Pressable
           accessibilityRole="button"
           disabled={isLoading}

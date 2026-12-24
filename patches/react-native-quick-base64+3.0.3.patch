@@ -1,0 +1,10 @@
+diff --git a/node_modules/react-native-quick-base64/android/generated/jni/CMakeLists.txt b/node_modules/react-native-quick-base64/android/generated/jni/CMakeLists.txt
+index 0c27f37..2e09d9a 100644
+--- a/node_modules/react-native-quick-base64/android/generated/jni/CMakeLists.txt
++++ b/node_modules/react-native-quick-base64/android/generated/jni/CMakeLists.txt
+@@ -26,3 +26,4 @@ target_link_libraries(
+ )
+
+ target_compile_reactnative_options(react_codegen_QuickBase64Spec PRIVATE)
++target_compile_options(react_codegen_QuickBase64Spec PRIVATE -Wno-error=deprecated-declarations)
+\ No newline at end of file

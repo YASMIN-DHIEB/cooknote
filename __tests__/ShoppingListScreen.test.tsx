@@ -98,6 +98,19 @@ describe('ShoppingListScreen', () => {
     expect(texts(root)).toContain('☐ Pasta – 300 g');
   });
 
+  it('adjusts the draft quantity without changing the list until saved', async () => {
+    const root = await renderScreen();
+    await press(root, 'edit-r-1-0');
+    const increase = root.find(node => node.props.accessibilityLabel === 'Increase quantity' && !!node.props.onPress);
+    const decrease = root.find(node => node.props.accessibilityLabel === 'Decrease quantity' && !!node.props.onPress);
+    await act(() => { increase.props.onPress(); });
+    expect(useShoppingStore.getState().itemsByUser['user-a']?.[0]?.quantity).toBe(200);
+    await act(() => { decrease.props.onPress(); });
+    await act(() => { increase.props.onPress(); });
+    await press(root, 'save-edit');
+    expect(texts(root)).toContain('☐ Pasta – 201 g');
+  });
+
   it('restores items after failed writes and allows toggle and delete to be retried', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     const root = await renderScreen();

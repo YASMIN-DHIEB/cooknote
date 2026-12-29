@@ -7,7 +7,7 @@ import { RecipeCatalogueCard } from '../components/molecules/RecipeCatalogueCard
 import { AppLayout } from '../components/templates/AppLayout';
 import { AppText } from '../components/atoms/AppText';
 import { FeedbackState } from '../components/molecules/FeedbackState';
-import { radius, spacing, touchTarget } from '../theme';
+import { radius, spacing, touchTarget, typography } from '../theme';
 import { useRecipeCatalogue, useRecipeFavorites } from '../hooks/useRecipeCatalogue';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { DailyRecipeCard } from '../components/organisms/DailyRecipeCard';
@@ -21,6 +21,9 @@ type DiscoverScreenProps = {
 };
 
 const DURATION_LIMITS = [15, 30, 60] as const;
+const CATEGORY_ICONS: Record<Category, string> = {
+  breakfast: '🍳', lunch: '🥗', dinner: '🍲', dessert: '🍰', snack: '🥨',
+};
 
 function useLocalDay(): Date {
   const [day, setDay] = useState(() => new Date());
@@ -73,38 +76,26 @@ export function DiscoverScreen({ onSelectRecipe, onSelectCategory }: DiscoverScr
 
   const header = (
     <View>
-      <AppText variant="heading" accessibilityRole="header">Discover recipes</AppText>
+      <AppText variant="display" accessibilityRole="header">Discover recipes</AppText>
       <Text style={styles.subtitle}>Find something delicious to make today.</Text>
-      {onSelectCategory && (
-        <FlatList<Category>
-          data={RECIPE_CATEGORIES}
-          numColumns={2}
-          scrollEnabled={false}
-          initialNumToRender={RECIPE_CATEGORIES.length}
-          keyExtractor={category => category}
-          style={styles.categories}
-          columnWrapperStyle={styles.categoryRow}
-          renderItem={({ item: category }) => (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Browse ${category} recipes`}
-              onPress={() => onSelectCategory(category)} style={styles.categoryButton}>
-              <Text style={styles.categoryText}>{category}</Text>
-            </Pressable>
-          )}
-        />
-      )}
-      <TextInput
-        accessibilityLabel="Search recipes by title or ingredient"
-        onChangeText={setSearchText}
-        placeholder="Search recipes"
-        placeholderTextColor={colors.muted}
-        returnKeyType="search"
-        style={styles.searchInput}
-        value={searchText}
-      />
-      <Pressable accessibilityLabel="Toggle recipe filters" accessibilityRole="button" accessibilityState={{ expanded: showFilters }}
-        onPress={() => setShowFilters(value => !value)} style={styles.filterButton}>
-        <Text style={styles.filterButtonText}>{showFilters ? 'Hide filters' : 'Filters'}{hasFilters ? ' •' : ''}</Text>
-      </Pressable>
+      <View style={styles.searchRow}>
+        <View style={styles.searchField}>
+          <Text accessible={false} importantForAccessibility="no" style={styles.searchIcon}>⌕</Text>
+          <TextInput
+            accessibilityLabel="Search recipes by title or ingredient"
+            onChangeText={setSearchText}
+            placeholder="Search recipes"
+            placeholderTextColor={colors.muted}
+            returnKeyType="search"
+            style={styles.searchInput}
+            value={searchText}
+          />
+        </View>
+        <Pressable accessibilityLabel="Toggle recipe filters" accessibilityRole="button" accessibilityState={{ expanded: showFilters }}
+          onPress={() => setShowFilters(value => !value)} style={styles.filterButton}>
+          <Text style={styles.filterButtonText}>{showFilters ? 'Hide filters' : 'Filters'}{hasFilters ? ' •' : ''}</Text>
+        </Pressable>
+      </View>
       {showFilters && (
         <View style={styles.filterPanel}>
           <Text style={styles.filterLabel}>Difficulty</Text>
@@ -132,10 +123,33 @@ export function DiscoverScreen({ onSelectRecipe, onSelectCategory }: DiscoverScr
           </Pressable>
         </View>
       )}
+      {onSelectCategory && (
+        <View style={styles.categories}>
+          <Text accessibilityRole="header" style={styles.sectionHeading}>Browse by category</Text>
+          <FlatList<Category>
+            data={RECIPE_CATEGORIES}
+            numColumns={2}
+            scrollEnabled={false}
+            initialNumToRender={RECIPE_CATEGORIES.length}
+            keyExtractor={category => category}
+            columnWrapperStyle={styles.categoryRow}
+            renderItem={({ item: category }) => (
+              <Pressable accessibilityRole="button" accessibilityLabel={`Browse ${category} recipes`}
+                onPress={() => onSelectCategory(category)} style={styles.categoryButton}>
+                <View style={styles.categoryIcon}>
+                  <Text accessible={false} importantForAccessibility="no" style={styles.iconText}>{CATEGORY_ICONS[category]}</Text>
+                </View>
+                <Text style={styles.categoryText}>{category}</Text>
+              </Pressable>
+            )}
+          />
+        </View>
+      )}
       {status === 'success' && showDaily && (
         <DailyRecipeCard recipes={recipes} day={day} userId={userId}
           {...(onSelectRecipe ? { onSelect: onSelectRecipe } : {})} />
       )}
+      <Text accessibilityRole="header" style={styles.sectionHeading}>Recipes</Text>
     </View>
   );
 
@@ -162,15 +176,21 @@ export function DiscoverScreen({ onSelectRecipe, onSelectCategory }: DiscoverScr
 
 const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { paddingHorizontal: spacing.xl, paddingTop: spacing.xxl },
-  subtitle: { color: colors.muted, fontSize: 15, marginTop: 6 },
-  categories: { marginTop: spacing.md },
+  subtitle: { ...typography.body, color: colors.muted, marginTop: spacing.xs },
+  categories: { marginTop: spacing.lg },
+  sectionHeading: { ...typography.title, color: colors.text, marginBottom: spacing.md, marginTop: spacing.lg },
   categoryRow: { justifyContent: 'space-between', marginBottom: spacing.sm },
   categoryButton: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1,
-    borderRadius: radius.md, width: '48%', minHeight: touchTarget, justifyContent: 'center', paddingHorizontal: spacing.md },
-  categoryText: { color: colors.body, fontSize: 15, fontWeight: '600', textTransform: 'capitalize' },
-  searchInput: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: 12, borderWidth: 1, color: colors.text, fontSize: 16, marginBottom: 16, marginTop: 22, paddingHorizontal: 14, paddingVertical: 12 },
+    borderRadius: radius.lg, width: '48%', minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm },
+  categoryIcon: { width: 38, height: 38, borderRadius: radius.pill, backgroundColor: colors.accentSurface, alignItems: 'center', justifyContent: 'center' },
+  iconText: { fontSize: 21 },
+  categoryText: { ...typography.label, color: colors.text, textTransform: 'capitalize', flexShrink: 1 },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xl },
+  searchField: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: spacing.md },
+  searchIcon: { color: colors.primary, fontSize: 26 },
+  searchInput: { flex: 1, minHeight: touchTarget, color: colors.text, fontSize: 16, paddingHorizontal: spacing.sm },
   listContent: { paddingBottom: 24 },
-  filterButton: { alignSelf: 'flex-start', paddingVertical: 8 },
+  filterButton: { minHeight: touchTarget, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.subtle },
   filterButtonText: { color: colors.primary, fontWeight: '600' },
   filterPanel: { backgroundColor: colors.surface, borderRadius: 12, gap: 8, marginBottom: 12, padding: 12 },
   filterLabel: { color: colors.body, fontSize: 14, fontWeight: '600', marginBottom: 4 },

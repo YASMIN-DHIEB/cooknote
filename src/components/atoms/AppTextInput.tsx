@@ -13,7 +13,7 @@ export function AppTextInput({ style, ...props }: TextInputProps) {
 const createStyles = (colors: ThemeColors) => StyleSheet.create({
   input: {
     ...typography.body, minHeight: touchTarget, padding: spacing.md,
-    backgroundColor: colors.surface, borderColor: colors.border,
-    borderWidth: 1, borderRadius: radius.md, color: colors.text,
+    backgroundColor: colors.surfaceRaised, borderColor: colors.border,
+    borderWidth: 1, borderRadius: radius.lg, color: colors.text,
   },
 });

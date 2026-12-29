@@ -1,4 +1,4 @@
-import type { ThemeColors } from '../theme';
+import { radius, shadows, spacing, touchTarget, typography, type ThemeColors } from '../theme';
 import { useTheme, useThemeStyles } from '../theme/ThemeContext';
 
 import React, { useEffect, useRef, useState } from 'react';
@@ -189,10 +189,11 @@ export function JournalFormScreen({
 
   return (
     <AppLayout edges={['left', 'right']} style={styles.screen} scroll keyboardAware contentContainerStyle={styles.content}>
-        <Text style={styles.title}>
+        <Text accessibilityRole="header" style={styles.title}>
           {entry ? 'Edit entry' : 'New entry'}
         </Text>
 
+        <View style={styles.section}>
         <Text style={styles.label}>Recipe</Text>
         {entry && !recipes.some(recipe => recipe.id === entry.recipeId) && (
           <Text style={styles.error}>The original recipe is no longer available. Choose another recipe to save.</Text>
@@ -239,16 +240,19 @@ export function JournalFormScreen({
             <Pressable
               accessibilityLabel={`${value} out of 5`}
               accessibilityRole="button"
+              accessibilityState={{ selected: value === rating }}
               key={value}
               onPress={() => setRating(value)}
               testID={`rating-${value}`}>
-              <Text style={styles.star}>
+              <Text style={[styles.star, value > rating && styles.unselectedStar]}>
                 {value <= rating ? '★' : '☆'}
               </Text>
             </Pressable>
           ))}
         </View>
+        </View>
 
+        <View style={styles.section}>
         <Text style={styles.label}>Comment</Text>
 
         <TextInput
@@ -259,7 +263,10 @@ export function JournalFormScreen({
           style={styles.input}
           value={comment}
         />
+        </View>
 
+        <View style={styles.section}>
+        <Text style={styles.label}>Photo (optional)</Text>
         {photoPath ? (
           <RecipeImage imagePath={photoPath} style={styles.photo} />
         ) : null}
@@ -291,14 +298,16 @@ export function JournalFormScreen({
             </Pressable>
           ) : null}
         </View>
+        </View>
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
 
         <View style={styles.row}>
           <Pressable
             accessibilityRole="button"
             disabled={isPickingPhoto}
             onPress={cancel}
+            style={styles.secondaryButton}
             testID="cancel">
             <Text style={styles.link}>Cancel</Text>
           </Pressable>
@@ -307,8 +316,9 @@ export function JournalFormScreen({
             accessibilityRole="button"
             disabled={isPickingPhoto || !recipes.some(recipe => recipe.id === recipeId)}
             onPress={save}
+            style={styles.saveButton}
             testID="save">
-            <Text style={styles.link}>Save</Text>
+            <Text style={styles.saveText}>Save</Text>
           </Pressable>
         </View>
     </AppLayout>
@@ -321,29 +331,29 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     backgroundColor: colors.background,
   },
   content: {
-    padding: 20,
-    gap: 12,
+    padding: spacing.xl, paddingBottom: spacing.xxxl,
+    gap: spacing.md,
   },
   title: {
     color: colors.text,
-    fontSize: 28,
-    fontWeight: '700',
+    ...typography.display,
   },
+  section: { ...shadows.card, backgroundColor: colors.surface, borderColor: colors.border,
+    borderWidth: 1, borderRadius: radius.xl, padding: spacing.lg, gap: spacing.sm },
   label: {
     color: colors.text,
-    fontSize: 15,
-    fontWeight: '600',
+    ...typography.label,
   },
   row: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 12,
+    gap: spacing.sm,
   },
   choice: {
     borderColor: colors.border,
-    borderRadius: 18,
+    borderRadius: radius.pill,
     borderWidth: 1,
-    padding: 10,
+    minHeight: touchTarget, justifyContent: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm,
   },
   selected: {
     backgroundColor: colors.primary,
@@ -359,18 +369,19 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.primary,
     fontSize: 32,
   },
+  unselectedStar: { color: colors.muted },
   input: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
-    borderRadius: 10,
+    borderRadius: radius.lg,
     borderWidth: 1,
     color: colors.text,
     minHeight: 90,
-    padding: 12,
+    padding: spacing.md, ...typography.body,
   },
   photo: {
     width: '100%',
-    height: 190,
+    height: 190, borderRadius: radius.lg,
   },
   link: {
     color: colors.primary,
@@ -381,6 +392,11 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     minHeight: 48,
     justifyContent: 'center',
   },
+  secondaryButton: { minHeight: touchTarget, justifyContent: 'center', paddingHorizontal: spacing.lg,
+    borderRadius: radius.pill, backgroundColor: colors.subtle },
+  saveButton: { minHeight: touchTarget, justifyContent: 'center', paddingHorizontal: spacing.xl,
+    borderRadius: radius.pill, backgroundColor: colors.primary },
+  saveText: { ...typography.label, color: colors.onPrimary },
   error: {
     color: colors.danger,
   },

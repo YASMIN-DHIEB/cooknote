@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { RecipeImage } from '../atoms/RecipeImage';
 import { recipeRepository } from '../../repositories/recipeRepository';
 import type { Recipe } from '../../types/recipe';
-import type { ThemeColors } from '../../theme';
+import { radius, shadows, spacing, typography, type ThemeColors } from '../../theme';
 import { useThemeStyles } from '../../theme/ThemeContext';
 
 type Props = {
@@ -128,7 +128,7 @@ function DailyRecipeContent({ recipes, day, userId, onSelect }: Props) {
     <View style={styles.card}>
       <Text style={styles.label}>Daily recipe</Text>
       <Pressable accessibilityRole="button" disabled={!onSelect} onPress={() => onSelect?.(current.id)} style={styles.content}>
-        <RecipeImage imagePath={current.image} accessibilityLabel={`${current.title} photo`} />
+        <RecipeImage imagePath={current.image} accessibilityLabel={`${current.title} photo`} style={styles.image} />
         <Text style={styles.title}>{current.title}</Text>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Reroll daily recipe"
@@ -141,10 +141,18 @@ function DailyRecipeContent({ recipes, day, userId, onSelect }: Props) {
 }
 
 const createStyles = (colors: ThemeColors) => StyleSheet.create({
-  card: { backgroundColor: colors.accentSurface, borderRadius: 14, marginBottom: 12, padding: 14 },
+  card: {
+    ...shadows.card, backgroundColor: colors.accentSurface, borderColor: colors.border,
+    borderWidth: 1, borderRadius: radius.lg, marginBottom: spacing.md, padding: spacing.lg,
+  },
   label: { color: colors.primary, fontWeight: '700' },
-  content: { alignItems: 'center', flexDirection: 'row', gap: 12, marginTop: 8 },
-  title: { color: colors.text, flex: 1, fontSize: 18, fontWeight: '600' },
-  action: { alignSelf: 'flex-start', justifyContent: 'center', minHeight: 48 },
+  content: { alignItems: 'center', flexDirection: 'row', gap: spacing.lg, marginTop: spacing.sm },
+  image: { width: 108, height: 108, borderRadius: radius.lg },
+  title: { ...typography.title, color: colors.text, flex: 1 },
+  action: {
+    alignSelf: 'flex-start', justifyContent: 'center', minHeight: 48,
+    paddingHorizontal: spacing.lg, marginTop: spacing.sm, borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+  },
   error: { color: colors.danger },
 });

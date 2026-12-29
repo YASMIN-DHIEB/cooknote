@@ -1,4 +1,4 @@
-import type { ThemeColors } from '../theme';
+import { radius, shadows, spacing, touchTarget, typography, type ThemeColors } from '../theme';
 import { useTheme, useThemeStyles } from '../theme/ThemeContext';
 import { useState } from 'react';
 import type { JSX } from 'react';
@@ -37,7 +37,7 @@ function RecipeIngredients({ recipe }: { recipe: Recipe }): JSX.Element {
     Number.isInteger(recipe.servings) && recipe.servings > 0 ? Math.min(recipe.servings, 8) : 1,
   );
   return (
-    <View>
+    <View style={styles.ingredientPanel}>
       <Text style={styles.servingsLabel} accessibilityLiveRegion="polite">People: {servings}</Text>
       <View style={styles.servingsOptions}>
         {SERVING_OPTIONS.map(count => (
@@ -144,24 +144,26 @@ export function RecipeDetailsScreen({
             accessibilityLabel={`${currentRecipe.title} photo`}
             imagePath={currentRecipe.image}
             style={styles.recipeImage}
+            variant="hero"
           />
-          <Text style={styles.title}>{currentRecipe.title}</Text>
+          <View style={styles.summary}>
+          <Text accessibilityRole="header" style={styles.title}>{currentRecipe.title}</Text>
 
           {(onEdit || onDelete || onToggleFavorite) && (
             <View style={styles.actions}>
               {onToggleFavorite && (
                 <Pressable accessibilityRole="button" onPress={onToggleFavorite} style={styles.actionButton}>
-                  <Text style={styles.retryButtonText}>{isFavorite ? 'Remove from favorites' : 'Add to favorites'}</Text>
+                  <Text style={styles.actionText}>{isFavorite ? 'Remove from favorites' : 'Add to favorites'}</Text>
                 </Pressable>
               )}
               {onEdit && (
                 <Pressable accessibilityRole="button" onPress={onEdit} style={styles.actionButton}>
-                  <Text style={styles.retryButtonText}>Edit recipe</Text>
+                  <Text style={styles.actionText}>Edit recipe</Text>
                 </Pressable>
               )}
               {onDelete && (
                 <Pressable accessibilityRole="button" onPress={onDelete} style={styles.actionButton}>
-                  <Text style={styles.retryButtonText}>Delete recipe</Text>
+                  <Text style={styles.actionText}>Delete recipe</Text>
                 </Pressable>
               )}
             </View>
@@ -175,6 +177,7 @@ export function RecipeDetailsScreen({
           </View>
 
           <Text style={styles.description}>{currentRecipe.description}</Text>
+          </View>
 
           <Text style={styles.sectionTitle}>Ingredients</Text>
           <Pressable
@@ -199,48 +202,63 @@ export function RecipeDetailsScreen({
 }
 
 const createStyles = (colors: ThemeColors) => StyleSheet.create({
-  servingsLabel: { color: colors.body, fontSize: 16, fontWeight: '600', marginBottom: 8 },
-  servingsOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
+  ingredientPanel: {
+    backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1,
+    borderRadius: radius.lg, padding: spacing.lg,
+  },
+  servingsLabel: { ...typography.label, color: colors.body, marginBottom: spacing.sm },
+  servingsOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.lg },
   servingOption: {
     minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center',
-    borderRadius: 10, borderWidth: 1, borderColor: colors.muted, backgroundColor: colors.surface,
+    borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.subtle,
   },
   selectedServingOption: { backgroundColor: colors.primary, borderColor: colors.primary },
   servingText: { color: colors.body, fontSize: 16, fontWeight: '600' },
   selectedServingText: { color: colors.onPrimary },
   shoppingButton: {
-    alignSelf: 'flex-start', backgroundColor: colors.primary, borderRadius: 10,
-    marginBottom: 14, paddingHorizontal: 14, paddingVertical: 10,
+    alignSelf: 'stretch', backgroundColor: colors.primary, borderRadius: radius.pill,
+    minHeight: touchTarget, alignItems: 'center', justifyContent: 'center',
+    marginBottom: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm,
   },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  actionButton: { backgroundColor: colors.primary, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
+  actionButton: {
+    backgroundColor: colors.subtle, borderRadius: radius.pill, minHeight: touchTarget,
+    justifyContent: 'center', paddingHorizontal: spacing.md,
+  },
+  actionText: { ...typography.label, color: colors.body },
   container: {
     backgroundColor: colors.background,
     flex: 1,
   },
   content: {
-    padding: 20,
-    paddingBottom: 32,
+    padding: spacing.xl,
+    paddingBottom: spacing.xxxl,
+  },
+  summary: {
+    ...shadows.card, backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1,
+    borderRadius: radius.xl, marginTop: -spacing.lg, padding: spacing.lg,
   },
   title: {
     color: colors.text,
-    fontSize: 28,
-    fontWeight: '700',
+    ...typography.heading,
   },
   recipeImage: {
-    borderRadius: 16,
-    height: 230,
-    marginBottom: 18,
+    borderRadius: radius.xl,
+    height: 260,
     width: '100%',
   },
   metadata: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 12,
-    marginTop: 12,
+    gap: spacing.sm,
+    marginTop: spacing.md,
   },
   metadataText: {
-    color: colors.muted,
+    color: colors.body,
+    backgroundColor: colors.subtle,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
     fontSize: 14,
     textTransform: 'capitalize',
   },
@@ -248,14 +266,14 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.body,
     fontSize: 16,
     lineHeight: 24,
-    marginTop: 22,
+    marginTop: spacing.lg,
   },
   sectionTitle: {
     color: colors.text,
     fontSize: 20,
     fontWeight: '700',
-    marginBottom: 10,
-    marginTop: 26,
+    marginBottom: spacing.md,
+    marginTop: spacing.xxl,
   },
   listItem: {
     color: colors.body,
@@ -264,14 +282,15 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginBottom: 8,
   },
   stepRow: {
-    flexDirection: 'row',
-    marginBottom: 12,
+    flexDirection: 'row', alignItems: 'flex-start',
+    backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1,
+    borderRadius: radius.lg, padding: spacing.md, gap: spacing.md, marginBottom: spacing.sm,
   },
   stepNumber: {
-    color: colors.primary,
+    color: colors.onPrimary, backgroundColor: colors.primary,
+    borderRadius: radius.pill, minWidth: 32, minHeight: 32, textAlign: 'center', textAlignVertical: 'center',
     fontSize: 15,
     fontWeight: '700',
-    marginRight: 8,
   },
   stepText: {
     color: colors.body,

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { StatusBar } from 'react-native';
 import { zustandStorage } from '../store/storage';
-import { radius, spacing, themes, touchTarget, typography, type ThemeMode, type ThemeColors } from './index';
+import { radius, shadows, spacing, themes, touchTarget, typography, type ThemeMode, type ThemeColors } from './index';
 
 const THEME_KEY = 'theme-mode';
 
@@ -10,6 +10,7 @@ type ThemeContextValue = {
   colors: ThemeColors;
   spacing: typeof spacing;
   radius: typeof radius;
+  shadows: typeof shadows;
   typography: typeof typography;
   touchTarget: number;
   setMode: (mode: ThemeMode) => void;
@@ -17,7 +18,7 @@ type ThemeContextValue = {
 
 // Standalone components also render legibly in light mode outside the app tree.
 const ThemeContext = createContext<ThemeContextValue>({
-  mode: 'light', colors: themes.light, spacing, radius, typography, touchTarget,
+  mode: 'light', colors: themes.light, spacing, radius, shadows, typography, touchTarget,
   setMode: () => { throw new Error('ThemeProvider is required to change the theme.'); },
 });
 
@@ -43,7 +44,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, []);
   const value = useMemo(() => ({
-    mode, colors: themes[mode], spacing, radius, typography, touchTarget, setMode,
+    mode, colors: themes[mode], spacing, radius, shadows, typography, touchTarget, setMode,
   }), [mode, setMode]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

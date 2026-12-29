@@ -1,9 +1,10 @@
 import type { JSX } from 'react';
-import { FlatList, StyleSheet } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { AppLayout } from '../components/templates/AppLayout';
 import { AppText } from '../components/atoms/AppText';
 import { FeedbackState } from '../components/molecules/FeedbackState';
-import { spacing, typography } from '../theme';
+import { radius, spacing, typography, type ThemeColors } from '../theme';
+import { useThemeStyles } from '../theme/ThemeContext';
 import { RecipeCatalogueCard } from '../components/molecules/RecipeCatalogueCard';
 import { useRecipeCatalogue, useRecipeFavorites } from '../hooks/useRecipeCatalogue';
 import type { Category, Recipe } from '../types/recipe';
@@ -14,11 +15,16 @@ type CategoryScreenProps = {
 };
 
 export function CategoryScreen({ category, onSelectRecipe }: CategoryScreenProps): JSX.Element {
+  const styles = useThemeStyles(createStyles);
   const { recipes, status, retry } = useRecipeCatalogue(category);
   const { ids, toggle } = useRecipeFavorites();
   return (
     <AppLayout style={styles.container}>
-      <AppText variant="title" accessibilityRole="header" style={styles.heading}>{category} recipes</AppText>
+      <View style={styles.header}>
+        <AppText variant="caption" style={styles.eyebrow}>Recipe collection</AppText>
+        <AppText variant="display" accessibilityRole="header" style={styles.heading}>{category} recipes</AppText>
+        {status === 'success' && <AppText variant="caption">{recipes.length} recipes</AppText>}
+      </View>
       {status === 'loading' && <FeedbackState loading message="Loading recipes…" />}
       {status === 'error' && (
           <FeedbackState message="We couldn’t load these recipes. Please try again." actionLabel="Try again" actionAccessibilityLabel="Retry loading category recipes" onAction={retry} />
@@ -40,8 +46,11 @@ export function CategoryScreen({ category, onSelectRecipe }: CategoryScreenProps
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg },
-  heading: { ...typography.title, marginBottom: spacing.lg, textTransform: 'capitalize' },
-  listContent: { paddingBottom: 24 },
+  header: { backgroundColor: colors.accentSurface, borderRadius: radius.xl, borderWidth: 1,
+    borderColor: colors.border, padding: spacing.lg, gap: spacing.xs, marginBottom: spacing.lg },
+  eyebrow: { ...typography.label, color: colors.primary },
+  heading: { textTransform: 'capitalize' },
+  listContent: { paddingBottom: spacing.xxl },
 });

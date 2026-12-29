@@ -25,6 +25,7 @@ import {
 import { selectFavoriteRecipeIds, useFavoriteRecipes, useFavoritesStore } from '../store/useFavoritesStore';
 import type { RecipeDraft } from '../types/recipe';
 import { useTheme } from '../theme/ThemeContext';
+import { TabIcon } from './TabIcon';
 import type {
   DiscoverStackParamList,
   JournalStackParamList,
@@ -36,6 +37,16 @@ const Tabs = createBottomTabNavigator<MainTabParamList>();
 const DiscoverStack = createNativeStackNavigator<DiscoverStackParamList>();
 const RecipesStack = createNativeStackNavigator<MyRecipesStackParamList>();
 const JournalStack = createNativeStackNavigator<JournalStackParamList>();
+
+// Stable render functions keep the tab icons mounted across navigator renders.
+const makeTabIcon = (tab: keyof MainTabParamList) =>
+  ({ focused, color }: { focused: boolean; color: string }) => <TabIcon tab={tab} focused={focused} color={color} />;
+const tabBarIcons = {
+  DiscoverTab: makeTabIcon('DiscoverTab'),
+  MyRecipesTab: makeTabIcon('MyRecipesTab'),
+  ShoppingTab: makeTabIcon('ShoppingTab'),
+  JournalTab: makeTabIcon('JournalTab'),
+} satisfies Record<keyof MainTabParamList, ReturnType<typeof makeTabIcon>>;
 
 const OpenProfileContext = createContext<(() => void) | undefined>(undefined);
 
@@ -64,7 +75,10 @@ function HeaderActions() {
   );
 }
 
-const headerStyles = StyleSheet.create({ actions: { flexDirection: 'row', alignItems: 'center', gap: 16 } });
+const headerStyles = StyleSheet.create({
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  tabLabel: { fontSize: 12, fontWeight: '600', marginBottom: 3 },
+});
 const stackOptions = { headerRight: () => <HeaderActions /> };
 
 function CataloguePending({ status, retry }: {
@@ -335,20 +349,23 @@ export function MainTabsNavigator({ onOpenProfile }: { onOpenProfile?: () => voi
   const { colors } = useTheme();
   return (
     <OpenProfileContext.Provider value={onOpenProfile}>
-    <Tabs.Navigator screenOptions={{
+    <Tabs.Navigator screenOptions={({ route }) => ({
       headerShown: false,
       tabBarActiveTintColor: colors.primary,
       tabBarInactiveTintColor: colors.muted,
+      tabBarIconSize: 24,
+      tabBarIcon: tabBarIcons[route.name],
+      tabBarLabelStyle: headerStyles.tabLabel,
       tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-    }}>
-      <Tabs.Screen name="DiscoverTab" component={DiscoverNavigator} options={{ title: 'Discover' }} />
-      <Tabs.Screen name="MyRecipesTab" component={MyRecipesNavigator} options={{ title: 'My Recipes' }} />
+    })}>
+      <Tabs.Screen name="DiscoverTab" component={DiscoverNavigator} options={{ title: 'Discover', tabBarAccessibilityLabel: 'Discover' }} />
+      <Tabs.Screen name="MyRecipesTab" component={MyRecipesNavigator} options={{ title: 'My Recipes', tabBarAccessibilityLabel: 'My Recipes' }} />
       <Tabs.Screen
         name="ShoppingTab"
         component={ShoppingListScreen}
-        options={{ title: 'Shopping', headerShown: true, ...stackOptions }}
+        options={{ title: 'Shopping', tabBarAccessibilityLabel: 'Shopping', headerShown: true, ...stackOptions }}
       />
-      <Tabs.Screen name="JournalTab" component={JournalNavigator} options={{ title: 'Journal' }} />
+      <Tabs.Screen name="JournalTab" component={JournalNavigator} options={{ title: 'Journal', tabBarAccessibilityLabel: 'Journal' }} />
     </Tabs.Navigator>
     </OpenProfileContext.Provider>
   );

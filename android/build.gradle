@@ -19,3 +19,13 @@ buildscript {
 }
 
 apply plugin: "com.facebook.react.rootproject"
+
+// Use the shared SDK for Android libraries that hardcode their own compileSdk.
+// finalizeDsl runs after each library's android block has been configured.
+subprojects { subproject ->
+    subproject.pluginManager.withPlugin("com.android.library") {
+        subproject.extensions.getByName("androidComponents").finalizeDsl { android ->
+            android.compileSdk = rootProject.ext.compileSdkVersion
+        }
+    }
+}

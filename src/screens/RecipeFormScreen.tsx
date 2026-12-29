@@ -1,4 +1,4 @@
-import type { ThemeColors } from '../theme';
+import { radius, shadows, spacing, touchTarget, typography, type ThemeColors } from '../theme';
 import { useTheme, useThemeStyles } from '../theme/ThemeContext';
 import { useEffect, useRef, useState } from 'react';
 import type { JSX } from 'react';
@@ -377,7 +377,7 @@ export function RecipeFormScreen({
 
   function renderError(field: string): JSX.Element | null {
     const message = errors[field];
-    return message === undefined ? null : <Text style={styles.errorText}>{message}</Text>;
+    return message === undefined ? null : <Text accessibilityRole="alert" style={styles.errorText}>{message}</Text>;
   }
 
   if (isCameraOpen) {
@@ -394,16 +394,23 @@ export function RecipeFormScreen({
 
   return (
     <AppLayout edges={['left', 'right']} style={styles.container} scroll keyboardAware contentContainerStyle={styles.content}>
-        <Text style={styles.heading}>{mode === 'edit' ? 'Edit Recipe' : 'Create Recipe'}</Text>
+        <Text accessibilityRole="header" style={styles.heading}>{mode === 'edit' ? 'Edit Recipe' : 'Create Recipe'}</Text>
+        <Text style={styles.subtitle}>{mode === 'edit' ? 'Update your recipe details.' : 'Save a recipe to your personal collection.'}</Text>
 
-        <Text style={styles.label}>Recipe photo (optional)</Text>
+        <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Recipe photo (optional)</Text>
         {imagePath !== null ? (
           <RecipeImage
             accessibilityLabel="Selected recipe photo preview"
             imagePath={imagePath}
             style={styles.imagePreview}
           />
-        ) : null}
+        ) : (
+          <View style={styles.photoPlaceholder}>
+            <Text accessible={false} importantForAccessibility="no" style={styles.photoIcon}>🍽️</Text>
+            <Text style={styles.photoHint}>Add a photo from your camera or gallery.</Text>
+          </View>
+        )}
         <View style={styles.photoActions}>
           <Pressable
             accessibilityRole="button"
@@ -436,7 +443,10 @@ export function RecipeFormScreen({
             </Pressable>
           ) : null}
         </View>
+        </View>
 
+        <View style={styles.section}>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>Recipe details</Text>
         <Text style={styles.label}>Title</Text>
         <TextInput
               placeholderTextColor={colors.muted}
@@ -498,7 +508,10 @@ export function RecipeFormScreen({
           ))}
         </View>
         {renderError('difficulty')}
+        </View>
 
+        <View style={styles.section}>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>Timing and servings</Text>
         <View style={styles.numberFields}>
           <View style={styles.numberField}>
             <Text style={styles.label}>Preparation time (minutes)</Text>
@@ -536,8 +549,10 @@ export function RecipeFormScreen({
           value={servings}
         />
         {renderError('servings')}
+        </View>
 
-        <Text style={styles.label}>Ingredients</Text>
+        <View style={styles.section}>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>Ingredients</Text>
         {ingredientInputs.map((ingredient, index) => (
           <View key={`ingredient-${index}`} style={styles.editorCard}>
             <TextInput
@@ -590,8 +605,10 @@ export function RecipeFormScreen({
         >
           <Text style={styles.secondaryButtonText}>Add ingredient</Text>
         </Pressable>
+        </View>
 
-        <Text style={styles.label}>Preparation steps</Text>
+        <View style={styles.section}>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>Preparation steps</Text>
         {steps.map((step, index) => (
           <View key={`step-${index}`} style={styles.editorCard}>
             <TextInput
@@ -631,7 +648,9 @@ export function RecipeFormScreen({
         >
           <Text style={styles.secondaryButtonText}>Add step</Text>
         </Pressable>
+        </View>
 
+        <View style={styles.section}>
         <Text style={styles.label}>Tags (optional, separated by commas)</Text>
         <TextInput
               placeholderTextColor={colors.muted}
@@ -641,6 +660,7 @@ export function RecipeFormScreen({
           style={styles.textInput}
           value={tagsText}
         />
+        </View>
 
         <View style={styles.actions}>
           <Pressable
@@ -673,68 +693,75 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: 20,
-    paddingBottom: 36,
+    padding: spacing.xl,
+    paddingBottom: spacing.xxxl,
   },
   heading: {
-    color: colors.text,
-    fontSize: 28,
-    fontWeight: '700',
-    marginBottom: 8,
+    ...typography.display, color: colors.text,
   },
+  subtitle: { ...typography.body, color: colors.muted, marginTop: spacing.xs, marginBottom: spacing.lg },
+  section: {
+    ...shadows.card, backgroundColor: colors.surface, borderColor: colors.border,
+    borderWidth: 1, borderRadius: radius.xl, padding: spacing.lg, marginBottom: spacing.lg,
+  },
+  sectionTitle: { ...typography.title, color: colors.text, marginBottom: spacing.sm },
   imagePreview: {
-    borderRadius: 12,
+    borderRadius: radius.lg,
     height: 190,
-    marginBottom: 10,
+    marginBottom: spacing.md,
     width: '100%',
   },
+  photoPlaceholder: {
+    alignItems: 'center', justifyContent: 'center', gap: spacing.sm,
+    backgroundColor: colors.accentSurface, borderColor: colors.border, borderWidth: 1,
+    borderRadius: radius.lg, minHeight: 132, padding: spacing.lg, marginBottom: spacing.md,
+  },
+  photoIcon: { fontSize: 36 },
+  photoHint: { ...typography.caption, color: colors.body, textAlign: 'center' },
   photoActions: {
     alignItems: 'center',
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 14,
+    gap: spacing.sm,
   },
   disabledButton: {
     opacity: 0.6,
   },
   label: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '600',
-    marginBottom: 8,
-    marginTop: 18,
+    ...typography.label, color: colors.body,
+    marginBottom: spacing.sm, marginTop: spacing.md,
   },
   textInput: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
-    borderRadius: 10,
+    borderRadius: radius.lg,
     borderWidth: 1,
     color: colors.text,
-    fontSize: 15,
-    minHeight: 46,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    fontSize: 16,
+    minHeight: touchTarget,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
   multilineInput: {
     minHeight: 88,
   },
   errorText: {
     color: colors.danger,
-    fontSize: 13,
-    marginTop: 6,
+    ...typography.caption, marginTop: spacing.sm,
   },
   choiceList: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: spacing.sm,
   },
   choice: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
-    borderRadius: 18,
+    borderRadius: radius.pill,
     borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    minHeight: touchTarget, justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
   selectedChoice: {
     backgroundColor: colors.primary,
@@ -751,23 +778,23 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   numberFields: {
     flexDirection: 'row',
-    gap: 12,
+    flexWrap: 'wrap', gap: spacing.md,
   },
   numberField: {
-    flex: 1,
+    flex: 1, minWidth: 128,
   },
   editorCard: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
-    borderRadius: 12,
+    borderRadius: radius.lg,
     borderWidth: 1,
-    gap: 10,
-    marginBottom: 10,
-    padding: 12,
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+    padding: spacing.md,
   },
   ingredientFields: {
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.sm,
   },
   quantityInput: {
     flex: 1,
@@ -777,7 +804,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   removeButton: {
     alignSelf: 'flex-start',
-    paddingVertical: 6,
+    minHeight: touchTarget, justifyContent: 'center', paddingHorizontal: spacing.sm,
   },
   removeButtonText: {
     color: colors.danger,
@@ -787,11 +814,11 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   secondaryButton: {
     alignSelf: 'flex-start',
     borderColor: colors.primary,
-    borderRadius: 10,
+    borderRadius: radius.pill,
     borderWidth: 1,
-    marginTop: 2,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    minHeight: touchTarget, justifyContent: 'center', marginTop: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
   secondaryButtonText: {
     color: colors.primary,
@@ -800,15 +827,16 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   actions: {
     flexDirection: 'row',
-    gap: 12,
-    marginTop: 28,
+    gap: spacing.md,
+    marginTop: spacing.md,
   },
   actionButton: {
     alignItems: 'center',
-    borderRadius: 10,
+    borderRadius: radius.pill,
     flex: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
+    minHeight: touchTarget, justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
   cancelButton: {
     backgroundColor: colors.subtle,

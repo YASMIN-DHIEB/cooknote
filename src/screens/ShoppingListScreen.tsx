@@ -19,6 +19,7 @@ import {
 } from '../store/useShoppingStore';
 import type { ShoppingItem } from '../types/shopping';
 import { persistenceErrorMessage, runPersistedAction } from '../store/runPersistedAction';
+import { radius, shadows, spacing, touchTarget, typography } from '../theme';
 
 type Section = { recipeId: string; title: string; data: ShoppingItem[] };
 
@@ -70,9 +71,14 @@ export function ShoppingListScreen() {
 
       <SectionList
         sections={sections}
+        contentContainerStyle={styles.listContent}
         keyExtractor={item => item.id}
         ListEmptyComponent={
-          <Text style={styles.text}>Your list is empty.</Text>
+          <View style={styles.emptyCard}>
+            <Text accessible={false} importantForAccessibility="no" style={styles.emptyIcon}>☷</Text>
+            <Text style={styles.emptyTitle}>Your list is empty.</Text>
+            <Text style={styles.emptyHint}>Add ingredients from a recipe’s details to start shopping.</Text>
+          </View>
         }
         renderSectionHeader={({ section }) => (
           <Text style={styles.section}>{section.title}</Text>
@@ -83,7 +89,7 @@ export function ShoppingListScreen() {
               accessibilityRole="checkbox"
               accessibilityState={{ checked: item.checked }}
               onPress={() => perform(() => toggleItem(item.id))}
-              style={styles.name}
+              style={[styles.name, item.checked && styles.checkedName]}
               testID={`toggle-${item.id}`}>
               <Text style={[styles.text, item.checked && styles.checked]}>
                 {`${item.checked ? '☑' : '☐'} ${item.name} – ${item.quantity} ${
@@ -91,18 +97,22 @@ export function ShoppingListScreen() {
                 }`}
               </Text>
             </Pressable>
+            <View style={styles.itemActions}>
             <Pressable
               accessibilityRole="button"
               onPress={() => setEdited(item)}
+              style={styles.action}
               testID={`edit-${item.id}`}>
               <Text style={styles.link}>Edit</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
               onPress={() => perform(() => removeItem(item.id))}
+              style={styles.action}
               testID={`delete-${item.id}`}>
               <Text style={styles.danger}>Delete</Text>
             </Pressable>
+            </View>
           </View>
         )}
       />
@@ -112,12 +122,14 @@ export function ShoppingListScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={() => perform(removeChecked)}
+            style={styles.action}
             testID="remove-checked">
             <Text style={styles.link}>Remove checked</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
             onPress={confirmClear}
+            style={styles.action}
             testID="clear-list">
             <Text style={styles.danger}>Clear all</Text>
           </Pressable>
@@ -136,24 +148,35 @@ export function ShoppingListScreen() {
 }
 
 const createStyles = (colors: ThemeColors) => StyleSheet.create({
-  screen: { padding: 20 },
-  title: { color: colors.text, fontSize: 28, fontWeight: '700' },
-  counter: { color: colors.body, marginVertical: 8 },
-  section: { color: colors.text, fontSize: 18, fontWeight: '700', marginTop: 16 },
+  screen: { padding: spacing.xl },
+  title: { ...typography.display, color: colors.text },
+  counter: { ...typography.label, color: colors.primary, alignSelf: 'flex-start',
+    backgroundColor: colors.accentSurface, borderRadius: radius.pill, paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm, marginVertical: spacing.md },
+  listContent: { paddingBottom: spacing.lg },
+  section: { ...typography.title, color: colors.text, backgroundColor: colors.accentSurface,
+    borderRadius: radius.lg, padding: spacing.md, marginTop: spacing.md, marginBottom: spacing.sm },
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-    paddingVertical: 10,
+    ...shadows.card, backgroundColor: colors.surface, borderColor: colors.border,
+    borderWidth: 1, borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.sm,
   },
-  name: { flex: 1 },
-  text: { color: colors.text },
-  checked: { textDecorationLine: 'line-through', opacity: 0.5 },
+  name: { minHeight: touchTarget, justifyContent: 'center', backgroundColor: colors.subtle,
+    borderRadius: radius.md, paddingHorizontal: spacing.md },
+  checkedName: { backgroundColor: colors.surfaceRaised },
+  text: { ...typography.body, color: colors.text },
+  checked: { textDecorationLine: 'line-through', color: colors.muted },
+  itemActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.lg },
+  action: { minHeight: touchTarget, justifyContent: 'center', paddingHorizontal: spacing.sm },
   link: { color: colors.primary, fontWeight: '600' },
   danger: { color: colors.danger, fontWeight: '600' },
+  emptyCard: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1,
+    borderRadius: radius.xl, padding: spacing.xxl, alignItems: 'center', gap: spacing.sm },
+  emptyIcon: { color: colors.primary, fontSize: 36 },
+  emptyTitle: { ...typography.title, color: colors.text },
+  emptyHint: { ...typography.body, color: colors.muted, textAlign: 'center' },
   footer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingTop: 12,
+    paddingTop: spacing.sm, minHeight: touchTarget, alignItems: 'center',
   },
 });

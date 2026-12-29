@@ -27,7 +27,7 @@ export function AppButton({ label, variant = 'primary', loading = false, disable
 
 const createStyles = (colors: ThemeColors) => StyleSheet.create({
   base: { minHeight: touchTarget, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg },
-  primary: { backgroundColor: colors.primary, borderRadius: radius.sm },
+  primary: { backgroundColor: colors.primary, borderRadius: radius.pill },
   label: { ...typography.label },
   primaryText: { color: colors.onPrimary },
   linkText: { color: colors.primary },

@@ -1,8 +1,8 @@
-import type { ThemeColors } from '../theme';
+import { radius, shadows, spacing, touchTarget, typography, type ThemeColors } from '../theme';
 import { useThemeStyles } from '../theme/ThemeContext';
 
 import React from 'react';
-import { Alert, Pressable, StyleSheet, Text } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { AppLayout } from '../components/templates/AppLayout';
 import { RecipeImage } from '../components/atoms/RecipeImage';
 import { cleanupJournalPhoto, protectUnconfirmedPhoto } from '../services/journalPhotoCleanup';
@@ -59,17 +59,19 @@ export function JournalDetailScreen({ entryId, onEdit, onDeleted, onViewRecipe, 
 
   return (
     <AppLayout edges={['left', 'right']} style={styles.screen} scroll contentContainerStyle={styles.content}>
-        <Text style={styles.title}>{entry.recipeTitle}</Text>
+        <Text accessibilityRole="header" style={styles.title}>{entry.recipeTitle}</Text>
+        <View style={styles.panel}>
         <Text style={styles.text}>
           {new Date(entry.date).toLocaleDateString()}
         </Text>
         <Text style={styles.text}>{`Rating: ${entry.rating} / 5`}</Text>
         {entry.photoPath ? (
-          <RecipeImage imagePath={entry.photoPath} style={styles.photo} />
+          <RecipeImage imagePath={entry.photoPath} style={styles.photo} variant="hero" />
         ) : null}
         <Text style={styles.text}>{entry.comment || 'No comment.'}</Text>
+        </View>
         {onViewRecipe ? (
-          <Pressable accessibilityRole="button" onPress={onViewRecipe}>
+          <Pressable accessibilityRole="button" onPress={onViewRecipe} style={styles.action}>
             <Text style={styles.link}>View recipe</Text>
           </Pressable>
         ) : associationStatus === 'loading' ? (
@@ -79,28 +81,35 @@ export function JournalDetailScreen({ entryId, onEdit, onDeleted, onViewRecipe, 
             {...(onRetryRecipes ? { actionLabel: 'Try again', onAction: onRetryRecipes } : {})} />
         ) : <Text style={styles.text}>The associated recipe is no longer available.</Text>}
 
+        <View style={styles.actions}>
         <Pressable
           accessibilityRole="button"
           onPress={() => onEdit(entry)}
-          testID="edit-entry">
+          testID="edit-entry" style={styles.action}>
           <Text style={styles.link}>Edit</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
           onPress={confirmRemove}
-          testID="delete-entry">
+          testID="delete-entry" style={styles.action}>
           <Text style={styles.danger}>Delete</Text>
         </Pressable>
+        </View>
     </AppLayout>
   );
 }
 
 const createStyles = (colors: ThemeColors) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 20, gap: 12 },
-  title: { color: colors.text, fontSize: 28, fontWeight: '700' },
-  text: { color: colors.body },
-  photo: { width: '100%', height: 220 },
+  content: { padding: spacing.xl, gap: spacing.md, paddingBottom: spacing.xxxl },
+  title: { ...typography.display, color: colors.text },
+  panel: { ...shadows.card, backgroundColor: colors.surface, borderColor: colors.border,
+    borderWidth: 1, borderRadius: radius.xl, padding: spacing.lg, gap: spacing.md },
+  text: { ...typography.body, color: colors.body },
+  photo: { width: '100%', height: 240, borderRadius: radius.lg },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  action: { minHeight: touchTarget, justifyContent: 'center', paddingHorizontal: spacing.lg,
+    backgroundColor: colors.subtle, borderRadius: radius.pill },
   link: { color: colors.primary, fontWeight: '600' },
   danger: { color: colors.danger, fontWeight: '600' },
 });

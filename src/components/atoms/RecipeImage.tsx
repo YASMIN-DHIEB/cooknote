@@ -1,3 +1,5 @@
+import type { ThemeColors } from '../../theme';
+import { useThemeStyles } from '../../theme/ThemeContext';
 import { useEffect, useRef, useState } from 'react';
 import type { JSX } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
@@ -15,6 +17,8 @@ export function RecipeImage({
   accessibilityLabel = 'Recipe image',
   style,
 }: RecipeImageProps): JSX.Element {
+  const styles = useThemeStyles(createStyles);
+
   const imageUri = resolveRecipeImageUri(imagePath);
   const [failedUri, setFailedUri] = useState<string | null>(null);
   const isMountedRef = useRef<boolean>(false);
@@ -52,10 +56,10 @@ export function RecipeImage({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     alignItems: 'center',
-    backgroundColor: '#E8ECF2',
+    backgroundColor: colors.subtle,
     borderRadius: 12,
     height: 84,
     justifyContent: 'center',
@@ -67,7 +71,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   placeholder: {
-    color: '#697487',
+    color: colors.muted,
     fontSize: 28,
   },
 });

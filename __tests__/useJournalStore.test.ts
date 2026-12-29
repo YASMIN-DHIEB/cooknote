@@ -11,6 +11,7 @@ jest.mock('react-native-mmkv', () => {
 jest.mock('react-native-quick-crypto', () => require('crypto'));
 
 import { useAuthStore } from '../src/store/useAuthStore';
+import { storage } from '../src/store/storage';
 import {
   selectAverageRating,
   selectJournalEntries,
@@ -67,5 +68,27 @@ describe('useJournalStore', () => {
 
     expect(entriesOf('user-b')).toHaveLength(0);
     expect(entriesOf('user-a')).toHaveLength(1);
+  });
+
+  it('rehydrates journal entries from MMKV without mixing users', async () => {
+    useJournalStore.getState().addEntry(draft);
+    const saved = storage.getString('journal');
+    if (saved === undefined) throw new Error('Journal was not persisted.');
+    useJournalStore.setState({ entriesByUser: {} });
+    storage.set('journal', saved);
+    await useJournalStore.persist.rehydrate();
+    expect(entriesOf('user-a')[0]).toMatchObject(draft);
+    expect(entriesOf('user-b')).toEqual([]);
+  });
+
+  it('rejects missing entries and invalid edits across accounts', () => {
+    useJournalStore.getState().addEntry(draft);
+    const entry = entriesOf('user-a')[0];
+    if (!entry) throw new Error('Expected an entry.');
+    expect(useJournalStore.getState().updateEntry(entry.id, { date: 'invalid' })).toBe(false);
+    useAuthStore.setState({ currentUserId: 'user-b' });
+    expect(useJournalStore.getState().updateEntry(entry.id, { comment: 'Changed' })).toBe(false);
+    expect(useJournalStore.getState().removeEntry(entry.id)).toBe(false);
+    expect(entriesOf('user-a')[0]?.comment).toBe(draft.comment);
   });
 });

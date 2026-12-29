@@ -22,6 +22,7 @@ import { JournalDetailScreen } from '../src/screens/JournalDetailScreen';
 import { JournalListScreen } from '../src/screens/JournalListScreen';
 import { deleteRecipeImage } from '../src/services/recipeImageService';
 import { useAuthStore } from '../src/store/useAuthStore';
+import { zustandStorage } from '../src/store/storage';
 import {
   selectJournalEntries,
   useJournalStore,
@@ -54,6 +55,7 @@ const texts = (root: ReactTestRenderer.ReactTestInstance) =>
 
 describe('journal screens', () => {
   beforeEach(async () => {
+    jest.clearAllMocks();
     await act(() => {
       useAuthStore.setState({ currentUserId: 'user-a' });
       useJournalStore.setState({ entriesByUser: {} });
@@ -108,5 +110,43 @@ describe('journal screens', () => {
     expect(entries()).toHaveLength(0);
     expect(deleteRecipeImage).toHaveBeenCalledWith('recipe-images/a.jpg');
     expect(onDeleted).toHaveBeenCalled();
+  });
+
+  it('keeps the entry and photo when deletion cannot be persisted, then retries', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const onDeleted = jest.fn();
+    const root = await render(<JournalDetailScreen entryId={entries()[0]!.id} onDeleted={onDeleted} onEdit={jest.fn()} />);
+    await press(root, 'delete-entry');
+    const confirm = alert.mock.calls[0]?.[2]?.find(button => button.text === 'Delete')?.onPress;
+    if (!confirm) throw new Error('Delete confirmation missing.');
+    jest.spyOn(zustandStorage, 'setItem').mockImplementationOnce(() => { throw new Error('Disk full'); });
+    await act(() => { confirm(); });
+    expect(entries()).toHaveLength(1);
+    expect(onDeleted).not.toHaveBeenCalled();
+    expect(deleteRecipeImage).not.toHaveBeenCalled();
+    expect(alert).toHaveBeenCalledWith('Entry not deleted', expect.any(String));
+    await act(() => { confirm(); });
+    expect(entries()).toHaveLength(0);
+    expect(onDeleted).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not remove a photo still used by another saved entry', async () => {
+    await act(() => {
+      useAuthStore.setState({ currentUserId: 'user-b' });
+      useJournalStore.getState().addEntry({
+        recipeId: 'r-2', recipeTitle: 'Other entry', rating: 3,
+        comment: '', date: '2026-12-24T12:00:00.000Z', photoPath: 'recipe-images/a.jpg',
+      });
+      useAuthStore.setState({ currentUserId: 'user-a' });
+    });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    jest.mocked(deleteRecipeImage).mockClear();
+    const root = await render(<JournalDetailScreen entryId={entries()[0]!.id} onDeleted={jest.fn()} onEdit={jest.fn()} />);
+    await press(root, 'delete-entry');
+    const confirm = alert.mock.calls[0]?.[2]?.find(button => button.text === 'Delete')?.onPress;
+    if (!confirm) throw new Error('Delete confirmation missing.');
+    await act(() => { confirm(); });
+    expect(entries()).toHaveLength(0);
+    expect(deleteRecipeImage).not.toHaveBeenCalled();
   });
 });

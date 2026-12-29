@@ -1,3 +1,7 @@
+jest.mock('react-native-mmkv', () => ({
+  createMMKV: () => ({ getString: () => undefined, set: jest.fn(), remove: jest.fn() }),
+}));
+
 import React from 'react';
 import { act, create } from 'react-test-renderer';
 import type { ReactTestRenderer } from 'react-test-renderer';
@@ -7,6 +11,7 @@ import {
   deleteRecipeImage,
 } from '../src/services/recipeImageService';
 import { RecipeFormScreen } from '../src/screens/RecipeFormScreen';
+import { PersistedActionError } from '../src/store/runPersistedAction';
 import type { RecipeDraft } from '../src/types/recipe';
 
 jest.mock('react-native-image-picker', () => ({
@@ -134,5 +139,44 @@ describe('RecipeFormScreen image removal', () => {
     });
 
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ image: storedImagePath }));
+  });
+
+  it('keeps the draft and copied photo after a failed save and allows retry', async () => {
+    const onSave = jest.fn()
+      .mockImplementationOnce(() => { throw new PersistedActionError(false); });
+    const renderer = renderForm(onSave);
+    await selectGalleryImage(renderer);
+    const save = async () => {
+      await act(async () => {
+        renderer.root.findByProps({ accessibilityLabel: 'Save recipe' }).props.onPress();
+        await Promise.resolve();
+      });
+    };
+    await save();
+    expect(mockDeleteImage).not.toHaveBeenCalled();
+    expect(renderer.root.findByProps({ testID: 'recipe-image-preview' }).props.accessibilityLabel)
+      .toBe(storedImagePath);
+    expect(renderer.root.findByProps({ accessibilityLabel: 'Recipe title' }).props.value)
+      .toBe(initialRecipe.title);
+    await save();
+    expect(onSave).toHaveBeenCalledTimes(2);
+    expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ image: storedImagePath }));
+    act(() => renderer.unmount());
+    expect(mockDeleteImage).not.toHaveBeenCalled();
+  });
+
+  it('never deletes the copied photo when a failed save has an unconfirmed rollback', async () => {
+    const renderer = renderForm(jest.fn(() => { throw new PersistedActionError(true); }));
+    await selectGalleryImage(renderer);
+    await act(async () => {
+      renderer.root.findByProps({ accessibilityLabel: 'Save recipe' }).props.onPress();
+      await Promise.resolve();
+    });
+    await act(async () => {
+      renderer.root.findByProps({ accessibilityLabel: 'Remove recipe photo' }).props.onPress();
+      await Promise.resolve();
+    });
+    act(() => renderer.unmount());
+    expect(mockDeleteImage).not.toHaveBeenCalled();
   });
 });

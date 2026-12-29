@@ -93,6 +93,15 @@ describe('recipeRepository', () => {
     await expect(repository.getRandom()).resolves.toMatchObject({ id: 'breakfast-shakshuka' });
   });
 
+  it('selects only from supplied candidates and rejects an empty selection', async () => {
+    const repository = createRecipeRepository({ failureProbability: 0, delay: noDelay, random: () => 0 });
+    const recipes = await repository.getAll();
+    const candidate = recipes[1];
+    if (!candidate) throw new Error('Expected a second recipe.');
+    await expect(repository.getRandom([candidate])).resolves.toBe(candidate);
+    await expect(repository.getRandom([])).rejects.toThrow('catalogue is empty');
+  });
+
   it('simulates a failure when the injected probability and random source select failure', async () => {
     const repository = createRecipeRepository({
       failureProbability: 1 / 3,

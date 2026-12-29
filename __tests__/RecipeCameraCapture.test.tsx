@@ -1,9 +1,10 @@
 import React from 'react';
 import { act, create } from 'react-test-renderer';
 import type { ReactTestRenderer } from 'react-test-renderer';
+import { AppState } from 'react-native';
+import { NavigationContext } from '@react-navigation/native';
 import { FileSystem } from 'react-native-file-access';
 import {
-  Camera,
   useCameraDevice,
   useCameraPermission,
   usePhotoOutput,
@@ -76,6 +77,8 @@ function renderCamera(
 describe('RecipeCameraCapture', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    AppState.currentState = 'active';
+    jest.spyOn(AppState, 'addEventListener').mockReturnValue({ remove: jest.fn() });
     mockUseCameraPermission.mockReturnValue({
       canRequestPermission: false,
       hasPermission: false,
@@ -91,6 +94,8 @@ describe('RecipeCameraCapture', () => {
     mockDeleteRecipeImage.mockResolvedValue(true);
     mockUnlink.mockResolvedValue(undefined);
   });
+
+  afterEach(() => { jest.restoreAllMocks(); });
 
   it('shows denied permission guidance and allows cancelling', () => {
     const onCancel = jest.fn();
@@ -142,6 +147,67 @@ describe('RecipeCameraCapture', () => {
       'Aucun appareil photo',
     );
     expect(renderer.root.findAllByProps({ testID: 'vision-camera-preview' })).toHaveLength(0);
+  });
+
+  it('rechecks the rear camera on retry, including when it remains unavailable', () => {
+    mockUseCameraPermission.mockReturnValue({
+      canRequestPermission: false, hasPermission: true, requestPermission: jest.fn(), status: 'authorized',
+    });
+    const renderer = renderCamera();
+    const retry = () => renderer.root.findByProps({ accessibilityLabel: 'Réessayer la disponibilité de la caméra' }).props.onPress();
+    const initialCalls = mockUseCameraDevice.mock.calls.length;
+    act(retry);
+    expect(mockUseCameraDevice.mock.calls.length).toBeGreaterThan(initialCalls);
+    expect(renderer.root.findAllByProps({ testID: 'vision-camera-preview' })).toHaveLength(0);
+    mockUseCameraDevice.mockReturnValue({ id: 'back-camera' } as ReturnType<typeof useCameraDevice>);
+    act(retry);
+    expect(renderer.root.findAllByProps({ testID: 'vision-camera-preview' }).length).toBeGreaterThan(0);
+  });
+
+  it('releases the camera in background and rechecks on foreground', () => {
+    const subscribe = jest.spyOn(AppState, 'addEventListener');
+    mockUseCameraPermission.mockReturnValue({
+      canRequestPermission: false, hasPermission: true, requestPermission: jest.fn(), status: 'authorized',
+    });
+    mockUseCameraDevice.mockReturnValue({ id: 'back-camera' } as ReturnType<typeof useCameraDevice>);
+    const renderer = renderCamera();
+    const listener = subscribe.mock.calls.find(call => call[0] === 'change')?.[1];
+    if (!listener) throw new Error('AppState listener missing.');
+    act(() => listener('background'));
+    expect(renderer.root.findAllByProps({ testID: 'vision-camera-preview' })).toHaveLength(0);
+    const calls = mockUseCameraDevice.mock.calls.length;
+    act(() => listener('active'));
+    expect(mockUseCameraDevice.mock.calls.length).toBeGreaterThan(calls);
+    expect(renderer.root.findAllByProps({ testID: 'vision-camera-preview' }).length).toBeGreaterThan(0);
+    act(() => renderer.unmount());
+    subscribe.mockRestore();
+  });
+
+  it('releases the camera when the containing screen loses focus', () => {
+    let focused = true;
+    const listeners = new Set<() => void>();
+    const navigation = {
+      isFocused: () => focused,
+      addListener: (_event: string, listener: () => void) => {
+        listeners.add(listener);
+        return () => { listeners.delete(listener); };
+      },
+    } as unknown as NonNullable<React.ContextType<typeof NavigationContext>>;
+    mockUseCameraPermission.mockReturnValue({
+      canRequestPermission: false, hasPermission: true, requestPermission: jest.fn(), status: 'authorized',
+    });
+    mockUseCameraDevice.mockReturnValue({ id: 'back-camera' } as ReturnType<typeof useCameraDevice>);
+    let renderer: ReactTestRenderer;
+    act(() => {
+      renderer = create(<NavigationContext.Provider value={navigation}>
+        <RecipeCameraCapture onCancel={jest.fn()} onPhotoCaptured={jest.fn()} />
+      </NavigationContext.Provider>);
+    });
+    expect(renderer!.root.findAllByProps({ testID: 'vision-camera-preview' }).length).toBeGreaterThan(0);
+    act(() => { focused = false; listeners.forEach(listener => listener()); });
+    expect(renderer!.root.findAllByProps({ testID: 'vision-camera-preview' })).toHaveLength(0);
+    act(() => renderer!.unmount());
+    expect(listeners.size).toBe(0);
   });
 
   it('copies a captured file before deleting the temporary source and returns only the stored path', async () => {

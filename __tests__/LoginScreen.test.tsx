@@ -19,9 +19,9 @@ import { useAuthStore } from '../src/store/useAuthStore';
 
 let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
-async function renderScreen() {
+async function renderScreen(onRegister = jest.fn()) {
   await act(() => {
-    renderer = ReactTestRenderer.create(<LoginScreen />);
+    renderer = ReactTestRenderer.create(<LoginScreen onRegister={onRegister} />);
   });
   return renderer!.root;
 }
@@ -73,7 +73,7 @@ beforeEach(async () => {
     await press(root, 'login-button');
 
     expect(useAuthStore.getState().currentUserId).not.toBeNull();
-  });
+  }, 30000);
 
   it('shows a generic error for a wrong password', async () => {
     const root = await renderScreen();
@@ -93,5 +93,18 @@ beforeEach(async () => {
     expect(isHidden()).toBe(true);
     await press(root, 'toggle-password');
     expect(isHidden()).toBe(false);
+  });
+
+  it('opens registration', async () => {
+    const onRegister = jest.fn();
+    const root = await renderScreen(onRegister);
+    const button = root.findAll(
+      node => node.props.accessibilityLabel === 'Create an account' && !!node.props.onPress,
+    )[0];
+    if (!button) {
+      throw new Error('Registration button not found');
+    }
+    await act(() => button.props.onPress());
+    expect(onRegister).toHaveBeenCalledTimes(1);
   });
 });

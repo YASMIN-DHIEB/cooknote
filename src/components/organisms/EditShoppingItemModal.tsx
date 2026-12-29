@@ -1,3 +1,5 @@
+import type { ThemeColors } from '../../theme';
+import { useTheme, useThemeStyles } from '../../theme/ThemeContext';
 ﻿import React, { useState } from 'react';
 import {
   Modal,
@@ -8,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import type { ShoppingItem, ShoppingItemChanges } from '../../types/shopping';
+import { persistenceErrorMessage } from '../../store/runPersistedAction';
 
 type Props = {
   item: ShoppingItem;
@@ -16,6 +19,9 @@ type Props = {
 };
 
 export function EditShoppingItemModal({ item, onSave, onClose }: Props) {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
+
   const [name, setName] = useState(item.name);
   const [quantity, setQuantity] = useState(String(item.quantity));
   const [unit, setUnit] = useState(item.unit);
@@ -27,7 +33,12 @@ export function EditShoppingItemModal({ item, onSave, onClose }: Props) {
       setError('Enter a name and a quantity greater than 0.');
       return;
     }
-    onSave({ name: name.trim(), quantity: amount, unit: unit.trim() });
+    try {
+      onSave({ name: name.trim(), quantity: amount, unit: unit.trim() });
+    } catch (failure) {
+      setError(persistenceErrorMessage(failure));
+      return;
+    }
     onClose();
   };
 
@@ -36,12 +47,14 @@ export function EditShoppingItemModal({ item, onSave, onClose }: Props) {
       <View style={styles.backdrop}>
         <View style={styles.card}>
           <TextInput
+              placeholderTextColor={colors.muted}
             accessibilityLabel="Name"
             onChangeText={setName}
             style={styles.input}
             value={name}
           />
           <TextInput
+              placeholderTextColor={colors.muted}
             accessibilityLabel="Quantity"
             keyboardType="decimal-pad"
             onChangeText={setQuantity}
@@ -49,6 +62,7 @@ export function EditShoppingItemModal({ item, onSave, onClose }: Props) {
             value={quantity}
           />
           <TextInput
+              placeholderTextColor={colors.muted}
             accessibilityLabel="Unit"
             onChangeText={setUnit}
             style={styles.input}
@@ -75,22 +89,22 @@ export function EditShoppingItemModal({ item, onSave, onClose }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   backdrop: {
     flex: 1,
     justifyContent: 'center',
     padding: 24,
     backgroundColor: '#00000066',
   },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 12, padding: 16, gap: 12 },
+  card: { backgroundColor: colors.surface, borderRadius: 12, padding: 16, gap: 12 },
   input: {
-    borderColor: '#D9DFE8',
+    borderColor: colors.border,
     borderRadius: 10,
     borderWidth: 1,
-    color: '#141C30',
+    color: colors.text,
     padding: 12,
   },
-  error: { color: '#B42318' },
+  error: { color: colors.danger },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 24 },
-  link: { color: '#2563EB', fontWeight: '600' },
+  link: { color: colors.primary, fontWeight: '600' },
 });

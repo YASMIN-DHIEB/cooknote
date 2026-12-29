@@ -1,3 +1,5 @@
+import type { ThemeColors } from '../theme';
+import { useThemeStyles } from '../theme/ThemeContext';
 import React, { useMemo, useState } from 'react';
 import {
   Alert,
@@ -7,7 +9,8 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { AppLayout } from '../components/templates/AppLayout';
+
 import { EditShoppingItemModal } from '../components/organisms/EditShoppingItemModal';
 import {
   useShoppingItems,
@@ -15,6 +18,7 @@ import {
   useShoppingStore,
 } from '../store/useShoppingStore';
 import type { ShoppingItem } from '../types/shopping';
+import { persistenceErrorMessage, runPersistedAction } from '../store/runPersistedAction';
 
 type Section = { recipeId: string; title: string; data: ShoppingItem[] };
 
@@ -33,6 +37,8 @@ function groupByRecipe(items: readonly ShoppingItem[]): Section[] {
 }
 
 export function ShoppingListScreen() {
+  const styles = useThemeStyles(createStyles);
+
   const items = useShoppingItems();
   const { bought, total } = useShoppingProgress();
   const toggleItem = useShoppingStore(state => state.toggleItem);
@@ -43,14 +49,22 @@ export function ShoppingListScreen() {
   const [edited, setEdited] = useState<ShoppingItem | null>(null);
   const sections = useMemo(() => groupByRecipe(items), [items]);
 
+  const perform = (action: () => void) => {
+    try {
+      runPersistedAction(useShoppingStore, action);
+    } catch (error) {
+      Alert.alert('Shopping list not updated', persistenceErrorMessage(error));
+    }
+  };
+
   const confirmClear = () =>
     Alert.alert('Clear the list?', 'All items will be deleted.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Clear', style: 'destructive', onPress: clear },
+      { text: 'Clear', style: 'destructive', onPress: () => perform(clear) },
     ]);
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <AppLayout edges={['left', 'right']} style={styles.screen}>
       <Text style={styles.title}>Shopping list</Text>
       <Text style={styles.counter}>{`${bought} / ${total} items bought`}</Text>
 
@@ -68,7 +82,7 @@ export function ShoppingListScreen() {
             <Pressable
               accessibilityRole="checkbox"
               accessibilityState={{ checked: item.checked }}
-              onPress={() => toggleItem(item.id)}
+              onPress={() => perform(() => toggleItem(item.id))}
               style={styles.name}
               testID={`toggle-${item.id}`}>
               <Text style={[styles.text, item.checked && styles.checked]}>
@@ -85,7 +99,7 @@ export function ShoppingListScreen() {
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              onPress={() => removeItem(item.id)}
+              onPress={() => perform(() => removeItem(item.id))}
               testID={`delete-${item.id}`}>
               <Text style={styles.danger}>Delete</Text>
             </Pressable>
@@ -97,7 +111,7 @@ export function ShoppingListScreen() {
         <View style={styles.footer}>
           <Pressable
             accessibilityRole="button"
-            onPress={removeChecked}
+            onPress={() => perform(removeChecked)}
             testID="remove-checked">
             <Text style={styles.link}>Remove checked</Text>
           </Pressable>
@@ -114,18 +128,18 @@ export function ShoppingListScreen() {
         <EditShoppingItemModal
           item={edited}
           onClose={() => setEdited(null)}
-          onSave={changes => updateItem(edited.id, changes)}
+          onSave={changes => runPersistedAction(useShoppingStore, () => updateItem(edited.id, changes))}
         />
       ) : null}
-    </SafeAreaView>
+    </AppLayout>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F8FAFD', padding: 20 },
-  title: { color: '#141C30', fontSize: 28, fontWeight: '700' },
-  counter: { color: '#354052', marginVertical: 8 },
-  section: { color: '#141C30', fontSize: 18, fontWeight: '700', marginTop: 16 },
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
+  screen: { padding: 20 },
+  title: { color: colors.text, fontSize: 28, fontWeight: '700' },
+  counter: { color: colors.body, marginVertical: 8 },
+  section: { color: colors.text, fontSize: 18, fontWeight: '700', marginTop: 16 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -133,10 +147,10 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   name: { flex: 1 },
-  text: { color: '#141C30' },
+  text: { color: colors.text },
   checked: { textDecorationLine: 'line-through', opacity: 0.5 },
-  link: { color: '#2563EB', fontWeight: '600' },
-  danger: { color: '#B42318', fontWeight: '600' },
+  link: { color: colors.primary, fontWeight: '600' },
+  danger: { color: colors.danger, fontWeight: '600' },
   footer: {
     flexDirection: 'row',
     justifyContent: 'space-between',

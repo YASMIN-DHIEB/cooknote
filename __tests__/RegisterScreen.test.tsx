@@ -17,12 +17,13 @@ import ReactTestRenderer, { act } from 'react-test-renderer';
 import { RegisterScreen } from '../src/screens/RegisterScreen';
 import { useAuthStore } from '../src/store/useAuthStore';
 
-async function renderScreen() {
-  let renderer!: ReactTestRenderer.ReactTestRenderer;
+let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
+
+async function renderScreen(onLogin = jest.fn()) {
   await act(() => {
-    renderer = ReactTestRenderer.create(<RegisterScreen />);
+    renderer = ReactTestRenderer.create(<RegisterScreen onLogin={onLogin} />);
   });
-  return renderer.root;
+  return renderer!.root;
 }
 
 async function fill(
@@ -37,9 +38,13 @@ async function fill(
 
 async function press(root: ReactTestRenderer.ReactTestInstance) {
   await act(async () => {
-    const button = root.find(
-      node => node.props.accessibilityRole === 'button' && !!node.props.onPress,
-    );
+    const button = root.findAll(
+      node => node.props.accessibilityRole === 'button' &&
+        node.props.accessibilityLabel !== 'Back to log in' && !!node.props.onPress,
+    )[0];
+    if (!button) {
+      throw new Error('Register button not found');
+    }
     await button.props.onPress();
   });
 }
@@ -48,13 +53,20 @@ const texts = (root: ReactTestRenderer.ReactTestInstance) =>
   root.findAllByType(Text).map(node => node.props.children);
 
 describe('RegisterScreen', () => {
-  beforeEach(() => {
-    useAuthStore.setState({
-      users: [],
-      currentUserId: null,
-      status: 'idle',
-      error: null,
+  beforeEach(async () => {
+    await act(() => {
+      useAuthStore.setState({
+        users: [],
+        currentUserId: null,
+        status: 'idle',
+        error: null,
+      });
     });
+  });
+
+  afterEach(async () => {
+    await act(() => renderer?.unmount());
+    renderer = undefined;
   });
 
   it('shows field errors and creates no account', async () => {
@@ -79,5 +91,18 @@ describe('RegisterScreen', () => {
 
     expect(useAuthStore.getState().users).toHaveLength(1);
     expect(useAuthStore.getState().currentUserId).not.toBeNull();
+  });
+
+  it('returns to login', async () => {
+    const onLogin = jest.fn();
+    const root = await renderScreen(onLogin);
+    const button = root.findAll(
+      node => node.props.accessibilityLabel === 'Back to log in' && !!node.props.onPress,
+    )[0];
+    if (!button) {
+      throw new Error('Login button not found');
+    }
+    await act(() => button.props.onPress());
+    expect(onLogin).toHaveBeenCalledTimes(1);
   });
 });

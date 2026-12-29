@@ -1,18 +1,28 @@
+import type { ThemeColors } from '../theme';
+import { useThemeStyles } from '../theme/ThemeContext';
 
 import React, { useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { AppLayout } from '../components/templates/AppLayout';
+import { AppButton } from '../components/atoms/AppButton';
+import { AppTextInput } from '../components/atoms/AppTextInput';
+import { AppText } from '../components/atoms/AppText';
+import { spacing, touchTarget } from '../theme';
 import { useAuthStore } from '../store/useAuthStore';
 
-export function LoginScreen() {
+type LoginScreenProps = {
+  onRegister: () => void;
+};
+
+export function LoginScreen({ onRegister }: LoginScreenProps) {
+  const styles = useThemeStyles(createStyles);
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isPasswordVisible, setPasswordVisible] = useState(false);
@@ -31,14 +41,14 @@ export function LoginScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <AppLayout>
       <ScrollView
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>Log in</Text>
+        <AppText variant="heading" accessibilityRole="header">Log in</AppText>
 
         <Text style={styles.label}>Email</Text>
-        <TextInput
+        <AppTextInput
           accessibilityLabel="Email"
           autoCapitalize="none"
           keyboardType="email-address"
@@ -48,7 +58,7 @@ export function LoginScreen() {
         />
 
         <Text style={styles.label}>Password</Text>
-        <TextInput
+        <AppTextInput
           accessibilityLabel="Password"
           autoCapitalize="none"
           onChangeText={setPassword}
@@ -68,43 +78,26 @@ export function LoginScreen() {
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
+        <AppButton testID="login-button" label="Log in" loading={isLoading} onPress={handleLogin} />
         <Pressable
-          testID="login-button"
           accessibilityRole="button"
-          disabled={isLoading}
-          onPress={handleLogin}
-          style={styles.button}>
-          {isLoading ? (
-            <ActivityIndicator color="#FFFFFF" />
-          ) : (
-            <Text style={styles.buttonText}>Log in</Text>
-          )}
+          accessibilityLabel="Create an account"
+          onPress={onRegister}
+          style={styles.linkButton}>
+          <Text style={styles.link}>Create an account</Text>
         </Pressable>
       </ScrollView>
-    </SafeAreaView>
+    </AppLayout>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F8FAFD' },
-  container: { flexGrow: 1, justifyContent: 'center', padding: 24, gap: 12 },
-  title: { color: '#141C30', fontSize: 28, fontWeight: '700' },
-  label: { color: '#141C30', fontSize: 15, fontWeight: '600' },
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
+  container: { flexGrow: 1, justifyContent: 'center', padding: spacing.xxl, gap: spacing.md },
+  label: { color: colors.text, fontSize: 15, fontWeight: '600' },
   input: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#D9DFE8',
-    borderRadius: 10,
-    borderWidth: 1,
-    color: '#141C30',
-    padding: 12,
+    minHeight: 48,
   },
-  link: { color: '#2563EB', fontWeight: '600' },
-  error: { color: '#B42318' },
-  button: {
-    alignItems: 'center',
-    backgroundColor: '#2563EB',
-    borderRadius: 8,
-    padding: 14,
-  },
-  buttonText: { color: '#FFFFFF', fontWeight: '700' },
+  link: { color: colors.primary, fontWeight: '600' },
+  linkButton: { alignItems: 'center', justifyContent: 'center', minHeight: touchTarget },
+  error: { color: colors.danger },
 });

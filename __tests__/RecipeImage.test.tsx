@@ -1,3 +1,7 @@
+jest.mock('react-native-mmkv', () => ({
+  createMMKV: () => ({ getString: () => undefined, set: jest.fn(), remove: jest.fn() }),
+}));
+
 jest.mock('../src/services/recipeImageService', () => ({
   resolveRecipeImageUri: (path: string | null) =>
     path === null ? null : `file:///documents/${path}`,

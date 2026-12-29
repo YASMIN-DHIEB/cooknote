@@ -21,7 +21,8 @@ export type RecipeRepository = {
   getById: (id: string) => Promise<Recipe>;
   getByCategory: (category: Category) => Promise<Recipe[]>;
   search: (query: string) => Promise<Recipe[]>;
-  getRandom: () => Promise<Recipe>;
+  /** Select from the supplied visible candidates, or the bundled catalogue by default. */
+  getRandom: (candidates?: readonly Recipe[]) => Promise<Recipe>;
 };
 
 export type RecipeRepositoryOptions = {
@@ -31,6 +32,8 @@ export type RecipeRepositoryOptions = {
   random?: () => number;
   /** Override the simulated wait; the default waits a random 300–800 ms. */
   delay?: (minimumMs: number, maximumMs: number) => Promise<void>;
+  /** Whether to simulate failures. Real repository errors are unaffected. */
+  isFailureSimulationEnabled?: () => boolean;
 };
 
 function validateImportedRecipes(data: unknown): Recipe[] {
@@ -80,12 +83,13 @@ export function createRecipeRepository(
     throw new RangeError('failureProbability must be a number between 0 and 1.');
   }
 
-  const random = options.random ?? Math.random;
+  const random = options.random ?? (() => Math.random());
   const delay = options.delay ?? defaultDelay;
+  const isFailureSimulationEnabled = options.isFailureSimulationEnabled ?? (() => true);
 
   async function beforeOperation(): Promise<void> {
     await delay(MIN_DELAY_MS, MAX_DELAY_MS);
-    if (failureProbability > 0 && checkedRandom(random) < failureProbability) {
+    if (isFailureSimulationEnabled() && failureProbability > 0 && checkedRandom(random) < failureProbability) {
       throw new RecipeRepositoryFailureError();
     }
   }
@@ -131,14 +135,14 @@ export function createRecipeRepository(
       });
     },
 
-    async getRandom(): Promise<Recipe> {
+    async getRandom(candidates = bundledRecipes): Promise<Recipe> {
       await beforeOperation();
-      if (bundledRecipes.length === 0) {
-        throw new Error('The bundled recipe dataset is empty.');
+      if (candidates.length === 0) {
+        throw new Error('The recipe catalogue is empty.');
       }
 
-      const index = Math.floor(checkedRandom(random) * bundledRecipes.length);
-      const recipe = bundledRecipes[index];
+      const index = Math.floor(checkedRandom(random) * candidates.length);
+      const recipe = candidates[index];
       if (recipe === undefined) {
         throw new Error('Unable to select a recipe from the bundled dataset.');
       }
@@ -147,5 +151,14 @@ export function createRecipeRepository(
   };
 }
 
-/** Default repository: local data, 300–800 ms delay, and a 1/3 failure chance. */
-export const recipeRepository = createRecipeRepository();
+let failureSimulationEnabled = () => true;
+
+/** Connect the app preference without making the repository depend on UI or storage. */
+export function bindRecipeFailureSimulationPreference(isEnabled: () => boolean): void {
+  failureSimulationEnabled = isEnabled;
+}
+
+/** Default repository: local data, 300–800 ms delay, and a 1/3 failure chance when enabled. */
+export const recipeRepository = createRecipeRepository({
+  isFailureSimulationEnabled: () => failureSimulationEnabled(),
+});

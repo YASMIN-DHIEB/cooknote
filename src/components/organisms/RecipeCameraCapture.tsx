@@ -1,17 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { cameraColors } from '../../theme';
+import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { JSX } from 'react';
+import { NavigationContext } from '@react-navigation/native';
 import { FileSystem } from 'react-native-file-access';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   Camera,
   useCameraDevice,
-  useCameraPermission,
   usePhotoOutput,
 } from 'react-native-vision-camera';
 import {
   copyRecipeImageToPrivateStorage,
   deleteRecipeImage,
 } from '../../services/recipeImageService';
+import { useCameraPermissionRecovery } from '../../hooks/useCameraPermissionRecovery';
+import { CameraPermissionNotice } from '../molecules/CameraPermissionNotice';
 
 export type RecipeCameraCaptureProps = {
   onPhotoCaptured: (relativeImagePath: string) => void;
@@ -22,53 +25,54 @@ export function RecipeCameraCapture({
   onPhotoCaptured,
   onCancel,
 }: RecipeCameraCaptureProps): JSX.Element {
-  const { hasPermission, canRequestPermission, requestPermission } = useCameraPermission();
+  const permission = useCameraPermissionRecovery();
+  const { hasPermission } = permission;
+  const navigation = useContext(NavigationContext);
+  const subscribeFocus = useCallback((notify: () => void) => {
+    if (!navigation) return () => {};
+    const focus = navigation.addListener('focus', notify);
+    const blur = navigation.addListener('blur', notify);
+    return () => { focus(); blur(); };
+  }, [navigation]);
+  const getFocus = useCallback(() => navigation?.isFocused() ?? true, [navigation]);
+  const focused = useSyncExternalStore(subscribeFocus, getFocus);
+  const [appActive, setAppActive] = useState(() => AppState.currentState == null || AppState.currentState === 'active');
+  const [, recheckDevice] = useState(0);
+  const active = focused && appActive;
+  const activeRef = useRef(active);
+  const activityVersion = useRef(0);
+  if (activeRef.current !== active) activityVersion.current += 1;
+  activeRef.current = active;
   const device = useCameraDevice('back');
   const photoOutput = usePhotoOutput({ containerFormat: 'jpeg' });
-  const [isRequestingPermission, setIsRequestingPermission] = useState<boolean>(false);
   const [isCapturing, setIsCapturing] = useState<boolean>(false);
   const [isCameraStarted, setIsCameraStarted] = useState<boolean>(false);
   const [isCameraRuntimeError, setIsCameraRuntimeError] = useState<boolean>(false);
   const [cameraRestartKey, setCameraRestartKey] = useState<number>(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const isMountedRef = useRef<boolean>(false);
+  const isMountedRef = useRef<boolean>(true);
   const isCapturingRef = useRef<boolean>(false);
 
   useEffect(() => {
     isMountedRef.current = true;
+    const subscription = AppState.addEventListener('change', state => setAppActive(state === 'active'));
     return () => {
       isMountedRef.current = false;
+      subscription.remove();
     };
   }, []);
 
-  async function askForCameraPermission(): Promise<void> {
-    if (isRequestingPermission || !canRequestPermission) {
-      return;
-    }
-    setIsRequestingPermission(true);
-    setErrorMessage(null);
-    try {
-      const granted = await requestPermission();
-      if (isMountedRef.current && !granted) {
-        setErrorMessage("L'accès à l'appareil photo a été refusé.");
-      }
-    } catch {
-      if (isMountedRef.current) {
-        setErrorMessage("La demande d'autorisation de l'appareil photo a échoué.");
-      }
-    } finally {
-      if (isMountedRef.current) {
-        setIsRequestingPermission(false);
-      }
-    }
-  }
+  useEffect(() => {
+    if (!active || device === undefined) setIsCameraStarted(false);
+  }, [active, device]);
 
   async function capturePhoto(): Promise<void> {
-    if (isCapturingRef.current || !isCameraStarted) {
+    if (isCapturingRef.current || !isCameraStarted || !activeRef.current) {
       return;
     }
 
     isCapturingRef.current = true;
+    const captureVersion = activityVersion.current;
     setIsCapturing(true);
     setIsCameraRuntimeError(false);
     setErrorMessage(null);
@@ -102,8 +106,10 @@ export function RecipeCameraCapture({
       // The saved private copy remains valid if temporary cleanup fails.
     }
 
-    if (!isMountedRef.current) {
+    if (!isMountedRef.current || !activeRef.current || captureVersion !== activityVersion.current) {
       await deleteRecipeImage(relativeImagePath).catch(() => undefined);
+      isCapturingRef.current = false;
+      if (isMountedRef.current) setIsCapturing(false);
       return;
     }
 
@@ -113,7 +119,7 @@ export function RecipeCameraCapture({
   }
 
   function handleCameraError(): void {
-    if (isMountedRef.current) {
+    if (isMountedRef.current && activeRef.current) {
       setIsCameraStarted(false);
       setIsCameraRuntimeError(true);
       setErrorMessage('La caméra a rencontré une erreur. Vous pouvez réessayer.');
@@ -132,14 +138,14 @@ export function RecipeCameraCapture({
 
   return (
     <View style={styles.container}>
-      {hasPermission && device !== undefined ? (
+      {active && hasPermission && device !== undefined ? (
         <Camera
           key={cameraRestartKey}
           device={device}
           isActive
           onError={handleCameraError}
-          onStarted={() => setIsCameraStarted(true)}
-          onStopped={() => setIsCameraStarted(false)}
+          onStarted={() => { if (isMountedRef.current && activeRef.current) setIsCameraStarted(true); }}
+          onStopped={() => { if (isMountedRef.current) setIsCameraStarted(false); }}
           outputs={[photoOutput]}
           style={StyleSheet.absoluteFill}
         />
@@ -159,31 +165,16 @@ export function RecipeCameraCapture({
         </View>
 
         {!hasPermission ? (
-          <View style={styles.messageCard}>
-            <Text accessibilityRole="alert" style={styles.message}>
-              {canRequestPermission
-                ? 'CookNote a besoin de la caméra pour photographier votre recette.'
-                : 'Autorisez l’accès à la caméra dans les réglages de votre appareil pour prendre une photo.'}
-            </Text>
-            {canRequestPermission ? (
-              <Pressable
-                accessibilityLabel="Autoriser l’appareil photo"
-                accessibilityRole="button"
-                disabled={isRequestingPermission}
-                onPress={() => void askForCameraPermission()}
-                style={styles.primaryButton}
-              >
-                <Text style={styles.primaryButtonLabel}>
-                  {isRequestingPermission ? 'Demande en cours…' : 'Autoriser la caméra'}
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
+          <CameraPermissionNotice permission={permission} language="fr" />
         ) : device === undefined ? (
           <View style={styles.messageCard}>
             <Text accessibilityRole="alert" style={styles.message}>
-              Aucun appareil photo arrière n’est disponible.
+              Aucun appareil photo arrière n’est disponible. Fermez les autres applications utilisant la caméra ou redémarrez CookNote si le problème persiste.
             </Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Réessayer la disponibilité de la caméra"
+              onPress={() => recheckDevice(value => value + 1)} style={styles.primaryButton}>
+              <Text style={styles.primaryButtonLabel}>Réessayer</Text>
+            </Pressable>
           </View>
         ) : (
           <View style={styles.capturePanel}>
@@ -228,7 +219,7 @@ export function RecipeCameraCapture({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#101318',
+    backgroundColor: cameraColors.backdrop,
     flex: 1,
   },
   content: {
@@ -242,7 +233,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   heading: {
-    color: '#FFFFFF',
+    color: cameraColors.white,
     fontSize: 22,
     fontWeight: '700',
   },
@@ -251,13 +242,13 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   textButtonLabel: {
-    color: '#FFFFFF',
+    color: cameraColors.white,
     fontSize: 15,
     fontWeight: '600',
   },
   messageCard: {
     alignSelf: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: cameraColors.white,
     borderRadius: 14,
     gap: 14,
     maxWidth: 420,
@@ -265,7 +256,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   message: {
-    color: '#202838',
+    color: cameraColors.controlText,
     fontSize: 15,
     lineHeight: 22,
   },
@@ -274,13 +265,13 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   cameraStatus: {
-    color: '#FFFFFF',
+    color: cameraColors.white,
     fontSize: 14,
   },
   primaryButton: {
     alignItems: 'center',
     alignSelf: 'center',
-    backgroundColor: '#2563EB',
+    backgroundColor: cameraColors.action,
     borderRadius: 22,
     minWidth: 170,
     paddingHorizontal: 20,
@@ -290,15 +281,15 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   primaryButtonLabel: {
-    color: '#FFFFFF',
+    color: cameraColors.white,
     fontSize: 15,
     fontWeight: '700',
   },
   errorText: {
     alignSelf: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: cameraColors.white,
     borderRadius: 10,
-    color: '#B42318',
+    color: cameraColors.danger,
     fontSize: 14,
     maxWidth: 420,
     padding: 12,

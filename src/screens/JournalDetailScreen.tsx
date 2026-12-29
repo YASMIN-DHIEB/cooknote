@@ -1,35 +1,54 @@
+import type { ThemeColors } from '../theme';
+import { useThemeStyles } from '../theme/ThemeContext';
 
 import React from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Alert, Pressable, StyleSheet, Text } from 'react-native';
+import { AppLayout } from '../components/templates/AppLayout';
 import { RecipeImage } from '../components/atoms/RecipeImage';
-import { deleteRecipeImage } from '../services/recipeImageService';
+import { cleanupJournalPhoto, protectUnconfirmedPhoto } from '../services/journalPhotoCleanup';
+import { PersistedActionError, persistenceErrorMessage, runPersistedAction } from '../store/runPersistedAction';
 import { useJournalEntries, useJournalStore } from '../store/useJournalStore';
 import type { JournalEntry } from '../types/journal';
+import { FeedbackState } from '../components/molecules/FeedbackState';
 
 type Props = {
   entryId: string;
   onEdit: (entry: JournalEntry) => void;
   onDeleted: () => void;
+  onViewRecipe?: () => void;
+  associationStatus?: 'loading' | 'error';
+  onRetryRecipes?: () => void;
 };
 
-export function JournalDetailScreen({ entryId, onEdit, onDeleted }: Props) {
+export function JournalDetailScreen({ entryId, onEdit, onDeleted, onViewRecipe, associationStatus, onRetryRecipes }: Props) {
+  const styles = useThemeStyles(createStyles);
+
   const entry = useJournalEntries().find(item => item.id === entryId);
   const removeEntry = useJournalStore(state => state.removeEntry);
 
   if (!entry) {
     return (
-      <SafeAreaView style={styles.screen}>
+      <AppLayout edges={['left', 'right']} style={styles.screen}>
         <Text style={styles.text}>This entry no longer exists.</Text>
-      </SafeAreaView>
+      </AppLayout>
     );
   }
 
   const remove = () => {
-    if (removeEntry(entry.id)) {
-      deleteRecipeImage(entry.photoPath).catch(() => undefined);
-      onDeleted();
+    try {
+      if (!runPersistedAction(useJournalStore, () => removeEntry(entry.id))) {
+        Alert.alert('Entry not deleted', 'This entry is no longer available.');
+        return;
+      }
+    } catch (error) {
+      if (error instanceof PersistedActionError && error.rollbackUnconfirmed) {
+        protectUnconfirmedPhoto(entry.photoPath);
+      }
+      Alert.alert('Entry not deleted', persistenceErrorMessage(error));
+      return;
     }
+    onDeleted();
+    cleanupJournalPhoto(entry.photoPath, 'The entry was deleted, but its photo could not be removed.');
   };
 
   const confirmRemove = () =>
@@ -39,8 +58,7 @@ export function JournalDetailScreen({ entryId, onEdit, onDeleted }: Props) {
     ]);
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
+    <AppLayout edges={['left', 'right']} style={styles.screen} scroll contentContainerStyle={styles.content}>
         <Text style={styles.title}>{entry.recipeTitle}</Text>
         <Text style={styles.text}>
           {new Date(entry.date).toLocaleDateString()}
@@ -50,6 +68,16 @@ export function JournalDetailScreen({ entryId, onEdit, onDeleted }: Props) {
           <RecipeImage imagePath={entry.photoPath} style={styles.photo} />
         ) : null}
         <Text style={styles.text}>{entry.comment || 'No comment.'}</Text>
+        {onViewRecipe ? (
+          <Pressable accessibilityRole="button" onPress={onViewRecipe}>
+            <Text style={styles.link}>View recipe</Text>
+          </Pressable>
+        ) : associationStatus === 'loading' ? (
+          <Text style={styles.text}>Loading the associated recipe…</Text>
+        ) : associationStatus === 'error' ? (
+          <FeedbackState message="The associated recipe couldn’t be loaded. Your journal entry is still available."
+            {...(onRetryRecipes ? { actionLabel: 'Try again', onAction: onRetryRecipes } : {})} />
+        ) : <Text style={styles.text}>The associated recipe is no longer available.</Text>}
 
         <Pressable
           accessibilityRole="button"
@@ -63,17 +91,16 @@ export function JournalDetailScreen({ entryId, onEdit, onDeleted }: Props) {
           testID="delete-entry">
           <Text style={styles.danger}>Delete</Text>
         </Pressable>
-      </ScrollView>
-    </SafeAreaView>
+    </AppLayout>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F8FAFD' },
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 20, gap: 12 },
-  title: { color: '#141C30', fontSize: 28, fontWeight: '700' },
-  text: { color: '#354052' },
+  title: { color: colors.text, fontSize: 28, fontWeight: '700' },
+  text: { color: colors.body },
   photo: { width: '100%', height: 220 },
-  link: { color: '#2563EB', fontWeight: '600' },
-  danger: { color: '#B42318', fontWeight: '600' },
+  link: { color: colors.primary, fontWeight: '600' },
+  danger: { color: colors.danger, fontWeight: '600' },
 });

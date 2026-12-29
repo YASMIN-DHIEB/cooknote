@@ -1,16 +1,17 @@
+import type { ThemeColors } from '../theme';
+import { useTheme, useThemeStyles } from '../theme/ThemeContext';
 import { useEffect, useRef, useState } from 'react';
 import type { JSX } from 'react';
 import { launchImageLibrary } from 'react-native-image-picker';
 import {
   Alert,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { AppLayout } from '../components/templates/AppLayout';
 import {
   RECIPE_CATEGORIES,
   RECIPE_DIFFICULTIES,
@@ -25,6 +26,7 @@ import {
 } from '../services/recipeImageService';
 import { RecipeImage } from '../components/atoms/RecipeImage';
 import { RecipeCameraCapture } from '../components/organisms/RecipeCameraCapture';
+import { PersistedActionError, persistenceErrorMessage } from '../store/runPersistedAction';
 
 export type RecipeFormScreenProps = {
   mode: 'create' | 'edit';
@@ -55,6 +57,9 @@ export function RecipeFormScreen({
   onSave,
   onCancel,
 }: RecipeFormScreenProps): JSX.Element {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
+
   const [title, setTitle] = useState<string>(initialRecipe?.title ?? '');
   const [description, setDescription] = useState<string>(initialRecipe?.description ?? '');
   const [category, setCategory] = useState<Category | ''>(initialRecipe?.category ?? '');
@@ -92,10 +97,11 @@ export function RecipeFormScreen({
 
   useEffect(() => {
     isMountedRef.current = true;
+    const pendingImagePaths = pendingImagePathsRef.current;
     return () => {
       isMountedRef.current = false;
       if (!saveWasSubmittedRef.current) {
-        for (const path of pendingImagePathsRef.current) {
+        for (const path of pendingImagePaths) {
           void deleteRecipeImage(path).catch(() => undefined);
         }
       }
@@ -339,10 +345,19 @@ export function RecipeFormScreen({
       if (isMountedRef.current) {
         setNewImagePath(null);
       }
-    } catch {
+    } catch (error) {
       saveWasSubmittedRef.current = false;
+      if (error instanceof PersistedActionError && error.rollbackUnconfirmed && imagePath) {
+        // The write may have reached disk even though rollback failed.
+        // Keep the file rather than risk breaking a persisted recipe.
+        pendingImagePathsRef.current.delete(imagePath);
+        if (isMountedRef.current) setNewImagePath(null);
+      }
       if (isMountedRef.current) {
-        Alert.alert('Recipe not saved', 'Your recipe could not be saved. Please try again.');
+        Alert.alert(error instanceof PersistedActionError && error.rollbackUnconfirmed
+          ? 'Recipe save not confirmed' : 'Recipe not saved', error instanceof PersistedActionError
+          ? persistenceErrorMessage(error)
+          : 'Your recipe could not be saved. Please try again.');
       }
     } finally {
       isBusyRef.current = false;
@@ -378,8 +393,7 @@ export function RecipeFormScreen({
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <AppLayout edges={['left', 'right']} style={styles.container} scroll keyboardAware contentContainerStyle={styles.content}>
         <Text style={styles.heading}>{mode === 'edit' ? 'Edit Recipe' : 'Create Recipe'}</Text>
 
         <Text style={styles.label}>Recipe photo (optional)</Text>
@@ -425,6 +439,7 @@ export function RecipeFormScreen({
 
         <Text style={styles.label}>Title</Text>
         <TextInput
+              placeholderTextColor={colors.muted}
           accessibilityLabel="Recipe title"
           onChangeText={setTitle}
           placeholder="For example, Vegetable Couscous"
@@ -435,6 +450,7 @@ export function RecipeFormScreen({
 
         <Text style={styles.label}>Description</Text>
         <TextInput
+              placeholderTextColor={colors.muted}
           accessibilityLabel="Recipe description"
           multiline
           onChangeText={setDescription}
@@ -487,6 +503,7 @@ export function RecipeFormScreen({
           <View style={styles.numberField}>
             <Text style={styles.label}>Preparation time (minutes)</Text>
             <TextInput
+              placeholderTextColor={colors.muted}
               accessibilityLabel="Preparation time in minutes"
               keyboardType="number-pad"
               onChangeText={setPrepTime}
@@ -498,6 +515,7 @@ export function RecipeFormScreen({
           <View style={styles.numberField}>
             <Text style={styles.label}>Cooking time (minutes)</Text>
             <TextInput
+              placeholderTextColor={colors.muted}
               accessibilityLabel="Cooking time in minutes"
               keyboardType="number-pad"
               onChangeText={setCookTime}
@@ -510,6 +528,7 @@ export function RecipeFormScreen({
 
         <Text style={styles.label}>Servings</Text>
         <TextInput
+              placeholderTextColor={colors.muted}
           accessibilityLabel="Number of servings"
           keyboardType="number-pad"
           onChangeText={setServings}
@@ -522,6 +541,7 @@ export function RecipeFormScreen({
         {ingredientInputs.map((ingredient, index) => (
           <View key={`ingredient-${index}`} style={styles.editorCard}>
             <TextInput
+              placeholderTextColor={colors.muted}
               accessibilityLabel={`Ingredient ${index + 1} name`}
               onChangeText={(name) => updateIngredient(index, { name })}
               placeholder="Ingredient name"
@@ -530,6 +550,7 @@ export function RecipeFormScreen({
             />
             <View style={styles.ingredientFields}>
               <TextInput
+              placeholderTextColor={colors.muted}
                 accessibilityLabel={`Ingredient ${index + 1} quantity`}
                 keyboardType="decimal-pad"
                 onChangeText={(quantity) => updateIngredient(index, { quantity })}
@@ -538,6 +559,7 @@ export function RecipeFormScreen({
                 value={ingredient.quantity}
               />
               <TextInput
+              placeholderTextColor={colors.muted}
                 accessibilityLabel={`Ingredient ${index + 1} unit`}
                 onChangeText={(unit) => updateIngredient(index, { unit })}
                 placeholder="Unit (g, cup…)"
@@ -573,6 +595,7 @@ export function RecipeFormScreen({
         {steps.map((step, index) => (
           <View key={`step-${index}`} style={styles.editorCard}>
             <TextInput
+              placeholderTextColor={colors.muted}
               accessibilityLabel={`Preparation step ${index + 1}`}
               multiline
               onChangeText={(value) =>
@@ -611,6 +634,7 @@ export function RecipeFormScreen({
 
         <Text style={styles.label}>Tags (optional, separated by commas)</Text>
         <TextInput
+              placeholderTextColor={colors.muted}
           accessibilityLabel="Optional recipe tags"
           onChangeText={setTagsText}
           placeholder="Quick, vegetarian"
@@ -639,14 +663,13 @@ export function RecipeFormScreen({
             </Text>
           </Pressable>
         </View>
-      </ScrollView>
-    </SafeAreaView>
+    </AppLayout>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
-    backgroundColor: '#F8FAFD',
+    backgroundColor: colors.background,
     flex: 1,
   },
   content: {
@@ -654,7 +677,7 @@ const styles = StyleSheet.create({
     paddingBottom: 36,
   },
   heading: {
-    color: '#141C30',
+    color: colors.text,
     fontSize: 28,
     fontWeight: '700',
     marginBottom: 8,
@@ -675,18 +698,18 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   label: {
-    color: '#141C30',
+    color: colors.text,
     fontSize: 15,
     fontWeight: '600',
     marginBottom: 8,
     marginTop: 18,
   },
   textInput: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#D9DFE8',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     borderRadius: 10,
     borderWidth: 1,
-    color: '#141C30',
+    color: colors.text,
     fontSize: 15,
     minHeight: 46,
     paddingHorizontal: 12,
@@ -696,7 +719,7 @@ const styles = StyleSheet.create({
     minHeight: 88,
   },
   errorText: {
-    color: '#B42318',
+    color: colors.danger,
     fontSize: 13,
     marginTop: 6,
   },
@@ -706,24 +729,24 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   choice: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#D9DFE8',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     borderRadius: 18,
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
   selectedChoice: {
-    backgroundColor: '#2563EB',
-    borderColor: '#2563EB',
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   choiceText: {
-    color: '#354052',
+    color: colors.body,
     fontSize: 14,
     textTransform: 'capitalize',
   },
   selectedChoiceText: {
-    color: '#FFFFFF',
+    color: colors.onPrimary,
     fontWeight: '600',
   },
   numberFields: {
@@ -734,8 +757,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   editorCard: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E4E8EF',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     borderRadius: 12,
     borderWidth: 1,
     gap: 10,
@@ -757,13 +780,13 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   removeButtonText: {
-    color: '#B42318',
+    color: colors.danger,
     fontSize: 14,
     fontWeight: '500',
   },
   secondaryButton: {
     alignSelf: 'flex-start',
-    borderColor: '#2563EB',
+    borderColor: colors.primary,
     borderRadius: 10,
     borderWidth: 1,
     marginTop: 2,
@@ -771,7 +794,7 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
   },
   secondaryButtonText: {
-    color: '#2563EB',
+    color: colors.primary,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -788,18 +811,18 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
   },
   cancelButton: {
-    backgroundColor: '#E8ECF2',
+    backgroundColor: colors.subtle,
   },
   cancelButtonText: {
-    color: '#354052',
+    color: colors.body,
     fontSize: 15,
     fontWeight: '600',
   },
   saveButton: {
-    backgroundColor: '#2563EB',
+    backgroundColor: colors.primary,
   },
   saveButtonText: {
-    color: '#FFFFFF',
+    color: colors.onPrimary,
     fontSize: 15,
     fontWeight: '600',
   },

@@ -20,9 +20,16 @@ function isValidRating(rating: number): boolean {
   return Number.isInteger(rating) && rating >= 1 && rating <= 5;
 }
 
+function isValidDraft(draft: JournalDraft): boolean {
+  return isValidRating(draft.rating) && !!draft.recipeId.trim() &&
+    !!draft.recipeTitle.trim() && Number.isFinite(Date.parse(draft.date)) &&
+    typeof draft.comment === 'string' &&
+    (draft.photoPath === null || /^recipe-images\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp|heic)$/i.test(draft.photoPath));
+}
+
 export const useJournalStore = create<JournalState & JournalActions>()(
   persist(
-    set => {
+    (set, get) => {
       const updateList = (
         change: (entries: JournalEntry[]) => JournalEntry[],
       ) => {
@@ -39,11 +46,15 @@ export const useJournalStore = create<JournalState & JournalActions>()(
         return true;
       };
 
+      const hasEntry = (id: string) => {
+        const userId = useAuthStore.getState().currentUserId;
+        return !!userId && (get().entriesByUser[userId] ?? NO_ENTRIES).some(entry => entry.id === id);
+      };
       return {
         entriesByUser: {},
 
         addEntry: draft => {
-          if (!isValidRating(draft.rating)) {
+          if (!isValidDraft(draft)) {
             return false;
           }
           const id = `${Date.now().toString(36)}-${Math.random()
@@ -53,7 +64,9 @@ export const useJournalStore = create<JournalState & JournalActions>()(
         },
 
         updateEntry: (id, changes) => {
-          if (changes.rating !== undefined && !isValidRating(changes.rating)) {
+          const userId = useAuthStore.getState().currentUserId;
+          const entry = userId ? get().entriesByUser[userId]?.find(item => item.id === id) : undefined;
+          if (!entry || !isValidDraft({ ...entry, ...changes })) {
             return false;
           }
           return updateList(entries =>
@@ -63,7 +76,7 @@ export const useJournalStore = create<JournalState & JournalActions>()(
           );
         },
 
-        removeEntry: id =>
+        removeEntry: id => hasEntry(id) &&
           updateList(entries => entries.filter(entry => entry.id !== id)),
       };
     },

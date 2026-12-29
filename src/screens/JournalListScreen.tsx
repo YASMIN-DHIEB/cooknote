@@ -1,20 +1,26 @@
+import type { ThemeColors } from '../theme';
+import { useThemeStyles } from '../theme/ThemeContext';
 
 import React from 'react';
 import { FlatList, Pressable, StyleSheet, Text } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { AppLayout } from '../components/templates/AppLayout';
+import { radius, spacing, typography } from '../theme';
 import { useAverageRating, useJournalEntries } from '../store/useJournalStore';
 
 type Props = {
   onAdd: () => void;
   onSelect: (entryId: string) => void;
+  onScan?: () => void;
 };
 
-export function JournalListScreen({ onAdd, onSelect }: Props) {
+export function JournalListScreen({ onAdd, onSelect, onScan }: Props) {
+  const styles = useThemeStyles(createStyles);
+
   const entries = useJournalEntries();
   const average = useAverageRating();
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <AppLayout style={styles.screen}>
       <Text style={styles.title}>Cooking journal</Text>
       {average !== null ? (
         <Text style={styles.text}>{`Average rating: ${average.toFixed(
@@ -49,26 +55,31 @@ export function JournalListScreen({ onAdd, onSelect }: Props) {
         testID="add-entry">
         <Text style={styles.buttonText}>New entry</Text>
       </Pressable>
-    </SafeAreaView>
+      {onScan && (
+        <Pressable accessibilityRole="button" onPress={onScan} style={styles.button}>
+          <Text style={styles.buttonText}>Scan recipe QR</Text>
+        </Pressable>
+      )}
+    </AppLayout>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F8FAFD', padding: 20, gap: 12 },
-  title: { color: '#141C30', fontSize: 28, fontWeight: '700' },
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
+  screen: { padding: spacing.xl, gap: spacing.md },
+  title: { color: colors.text, ...typography.heading },
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
     padding: 14,
     marginBottom: 10,
   },
-  name: { color: '#141C30', fontSize: 17, fontWeight: '600' },
-  text: { color: '#354052' },
+  name: { color: colors.text, fontSize: 17, fontWeight: '600' },
+  text: { color: colors.body },
   button: {
     alignItems: 'center',
-    backgroundColor: '#2563EB',
-    borderRadius: 8,
+    backgroundColor: colors.primary,
+    borderRadius: radius.sm,
     padding: 14,
   },
-  buttonText: { color: '#FFFFFF', fontWeight: '700' },
+  buttonText: { color: colors.onPrimary, fontWeight: '700' },
 });

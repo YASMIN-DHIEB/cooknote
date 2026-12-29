@@ -1,15 +1,19 @@
+import type { ThemeColors } from '../theme';
+import { useThemeStyles } from '../theme/ThemeContext';
 
 import React, { useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { AppLayout } from '../components/templates/AppLayout';
+import { AppButton } from '../components/atoms/AppButton';
+import { AppTextInput } from '../components/atoms/AppTextInput';
+import { AppText } from '../components/atoms/AppText';
+import { spacing, touchTarget } from '../theme';
 import { useAuthStore } from '../store/useAuthStore';
 import type { RegisterErrors, RegisterInput } from '../types/user';
 import { validateRegistration } from '../utils/validators';
@@ -35,7 +39,13 @@ const EMPTY_FORM: RegisterInput = {
   confirmPassword: '',
 };
 
-export function RegisterScreen() {
+type RegisterScreenProps = {
+  onLogin: () => void;
+};
+
+export function RegisterScreen({ onLogin }: RegisterScreenProps) {
+  const styles = useThemeStyles(createStyles);
+
   const [form, setForm] = useState<RegisterInput>(EMPTY_FORM);
   const [errors, setErrors] = useState<RegisterErrors>({});
   const register = useAuthStore(state => state.register);
@@ -57,15 +67,15 @@ export function RegisterScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <AppLayout>
       <ScrollView
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>Create an account</Text>
+        <AppText variant="heading" accessibilityRole="header">Create an account</AppText>
         {FIELDS.map(field => (
           <View key={field.key} style={styles.field}>
             <Text style={styles.label}>{field.label}</Text>
-            <TextInput
+            <AppTextInput
               accessibilityLabel={field.label}
               autoCapitalize={field.key === 'name' ? 'words' : 'none'}
               keyboardType={field.keyboard}
@@ -81,42 +91,27 @@ export function RegisterScreen() {
         ))}
 
         {storeError ? <Text style={styles.error}>{storeError}</Text> : null}
+        <AppButton label="Register" loading={isLoading} onPress={submit} />
         <Pressable
           accessibilityRole="button"
-          disabled={isLoading}
-          onPress={submit}
-          style={styles.button}>
-          {isLoading ? (
-            <ActivityIndicator color="#FFFFFF" />
-          ) : (
-            <Text style={styles.buttonText}>Register</Text>
-          )}
+          accessibilityLabel="Back to log in"
+          onPress={onLogin}
+          style={styles.linkButton}>
+          <Text style={styles.link}>Back to log in</Text>
         </Pressable>
       </ScrollView>
-    </SafeAreaView>
+    </AppLayout>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F8FAFD' },
-  container: { flexGrow: 1, justifyContent: 'center', padding: 24, gap: 12 },
-  title: { color: '#141C30', fontSize: 28, fontWeight: '700' },
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
+  container: { flexGrow: 1, justifyContent: 'center', padding: spacing.xxl, gap: spacing.md },
   field: { gap: 4 },
-  label: { color: '#141C30', fontSize: 15, fontWeight: '600' },
+  label: { color: colors.text, fontSize: 15, fontWeight: '600' },
   input: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#D9DFE8',
-    borderRadius: 10,
-    borderWidth: 1,
-    color: '#141C30',
-    padding: 12,
+    minHeight: 48,
   },
-  error: { color: '#B42318' },
-  button: {
-    alignItems: 'center',
-    backgroundColor: '#2563EB',
-    borderRadius: 8,
-    padding: 14,
-  },
-  buttonText: { color: '#FFFFFF', fontWeight: '700' },
+  error: { color: colors.danger },
+  link: { color: colors.primary, fontWeight: '600' },
+  linkButton: { alignItems: 'center', justifyContent: 'center', minHeight: touchTarget },
 });

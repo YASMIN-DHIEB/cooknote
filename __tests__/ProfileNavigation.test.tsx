@@ -89,6 +89,37 @@ it('has four tabs and opens Profile from every header, preserving the active sta
   }
 });
 
+it('shows only Discover and exits guest mode through the guest header', async () => {
+  const onExitGuest = jest.fn();
+  await act(async () => {
+    tree = create(
+      <NavigationContainer ref={navigation}>
+        <PrivateNavigator isGuest onExitGuest={onExitGuest} />
+      </NavigationContainer>,
+    );
+  });
+
+  const tabs = navigation.getRootState()?.routes.find(route => route.name === 'MainTabs')?.state;
+  expect(tabs?.routes.map(route => route.name)).toEqual(['DiscoverTab']);
+
+  await act(async () => { pressLabel('Exit guest'); });
+  expect(onExitGuest).toHaveBeenCalledTimes(1);
+});
+
+it('enters guest mode from Login and returns to Login on exit', async () => {
+  useAuthStore.setState({ users: [], currentUserId: null });
+  await act(async () => { tree = create(<App />); });
+
+  await act(async () => { pressLabel('Continue as Guest'); });
+  expect(tree?.root.findAllByType(Text).some(node => node.props.children === 'Discover')).toBe(true);
+  expect(tree?.root.findAllByType(Text).some(node => node.props.children === 'My Recipes')).toBe(false);
+  expect(tree?.root.findAllByType(Text).some(node => node.props.children === 'Shopping')).toBe(false);
+  expect(tree?.root.findAllByType(Text).some(node => node.props.children === 'Journal')).toBe(false);
+
+  await act(async () => { pressLabel('Exit guest'); });
+  expect(tree?.root.findAllByType(Text).some(node => node.props.children === 'Log in')).toBe(true);
+});
+
 it('returns to Login when logging out from Profile', async () => {
   await act(async () => { tree = create(<App />); });
   await act(async () => { pressLabel('Open Profile'); });

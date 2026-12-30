@@ -18,9 +18,10 @@ import { useAuthStore } from '../store/useAuthStore';
 
 type LoginScreenProps = {
   onRegister: () => void;
+  onContinueAsGuest?: () => void;
 };
 
-export function LoginScreen({ onRegister }: LoginScreenProps) {
+export function LoginScreen({ onRegister, onContinueAsGuest }: LoginScreenProps) {
   const styles = useThemeStyles(createStyles);
 
   const [email, setEmail] = useState('');
@@ -86,6 +87,15 @@ export function LoginScreen({ onRegister }: LoginScreenProps) {
           style={styles.linkButton}>
           <Text style={styles.link}>Create an account</Text>
         </Pressable>
+        {onContinueAsGuest && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Continue as Guest"
+            onPress={onContinueAsGuest}
+            style={styles.linkButton}>
+            <Text style={styles.link}>Continue as Guest</Text>
+          </Pressable>
+        )}
       </ScrollView>
     </AppLayout>
   );

@@ -26,6 +26,7 @@ type RecipeDetailsScreenProps = {
   onDelete?: () => void;
   onToggleFavorite?: () => void;
   isFavorite?: boolean;
+  showShoppingAction?: boolean;
 };
 
 const SERVING_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
@@ -106,7 +107,7 @@ function addIngredientsToShoppingList(recipe: Recipe): void {
 }
 
 export function RecipeDetailsScreen({
-  recipeId, recipe, onEdit, onDelete, onToggleFavorite, isFavorite = false,
+  recipeId, recipe, onEdit, onDelete, onToggleFavorite, isFavorite = false, showShoppingAction = true,
 }: RecipeDetailsScreenProps): JSX.Element {
   const { colors } = useTheme();
   const styles = useThemeStyles(createStyles);
@@ -180,12 +181,14 @@ export function RecipeDetailsScreen({
           </View>
 
           <Text style={styles.sectionTitle}>Ingredients</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => addIngredientsToShoppingList(currentRecipe)}
-            style={styles.shoppingButton}>
-            <Text style={styles.retryButtonText}>Add ingredients to shopping list</Text>
-          </Pressable>
+          {showShoppingAction && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => addIngredientsToShoppingList(currentRecipe)}
+              style={styles.shoppingButton}>
+              <Text style={styles.retryButtonText}>Add ingredients to shopping list</Text>
+            </Pressable>
+          )}
           <RecipeIngredients key={`${currentRecipe.id}-${currentRecipe.servings}`} recipe={currentRecipe} />
 
           <Text style={styles.sectionTitle}>Preparation</Text>

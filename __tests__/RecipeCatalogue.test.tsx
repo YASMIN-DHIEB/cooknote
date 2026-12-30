@@ -228,6 +228,27 @@ it('loads a bundled recipe in Details and toggles its favorite for the active us
   expect(useFavoritesStore.getState().favoritesByUser.alice).toEqual([]);
 });
 
+it('shows recipe details to guests without personal actions', async () => {
+  const recipe = bundledRecipes[0];
+  if (!recipe) throw new Error('Expected a bundled recipe.');
+  await act(async () => {
+    renderer = create(
+      <NavigationContainer ref={navigation}>
+        <MainTabsNavigator isGuest />
+      </NavigationContainer>,
+    );
+  });
+  await act(async () => {
+    navigation.navigate('DiscoverTab', { screen: 'RecipeDetails', params: { recipeId: recipe.id } });
+  });
+
+  expect(hasText(recipe.title)).toBe(true);
+  expect(hasText('Ingredients')).toBe(true);
+  expect(hasText('Preparation')).toBe(true);
+  expect(hasText('Add to favorites')).toBe(false);
+  expect(hasText('Add ingredients to shopping list')).toBe(false);
+});
+
 it('debounces ingredient search without requesting the catalogue on each keystroke', async () => {
   jest.useFakeTimers();
   const recipe = useRecipesStore.getState().createRecipe(draft);

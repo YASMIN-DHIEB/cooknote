@@ -1,4 +1,5 @@
 import type { JSX } from 'react';
+import { useState } from 'react';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthNavigator } from './src/navigation/AuthNavigator';
@@ -10,6 +11,7 @@ import { ThemeProvider, ThemeStatusBar, useTheme } from './src/theme/ThemeContex
 
 function SessionNavigation() {
   const currentUserId = useAuthStore(state => state.currentUserId);
+  const [isGuest, setIsGuest] = useState(false);
   const { mode, colors } = useTheme();
   const base = mode === 'dark' ? DarkTheme : DefaultTheme;
   const navigationTheme = {
@@ -22,8 +24,10 @@ function SessionNavigation() {
 
   return (
     <NavigationContainer theme={navigationTheme}>
-      {currentUserId === null ? (
-        <AuthNavigator />
+      {isGuest ? (
+        <PrivateNavigator isGuest onExitGuest={() => setIsGuest(false)} />
+      ) : currentUserId === null ? (
+        <AuthNavigator onContinueAsGuest={() => setIsGuest(true)} />
       ) : (
         <PrivateNavigator key={currentUserId} />
       )}

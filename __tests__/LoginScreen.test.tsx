@@ -19,9 +19,11 @@ import { useAuthStore } from '../src/store/useAuthStore';
 
 let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 
-async function renderScreen(onRegister = jest.fn()) {
+async function renderScreen(onRegister = jest.fn(), onContinueAsGuest?: () => void) {
   await act(() => {
-    renderer = ReactTestRenderer.create(<LoginScreen onRegister={onRegister} />);
+    renderer = ReactTestRenderer.create(
+      <LoginScreen onRegister={onRegister} onContinueAsGuest={onContinueAsGuest} />,
+    );
   });
   return renderer!.root;
 }
@@ -74,6 +76,22 @@ beforeEach(async () => {
 
     expect(useAuthStore.getState().currentUserId).not.toBeNull();
   }, 30000);
+
+  it('continues as a guest without changing the authentication state', async () => {
+    const onContinueAsGuest = jest.fn();
+    const root = await renderScreen(jest.fn(), onContinueAsGuest);
+
+    await act(async () => {
+      const button = root.find(
+        node => node.props.accessibilityLabel === 'Continue as Guest'
+          && typeof node.props.onPress === 'function',
+      );
+      button.props.onPress();
+    });
+
+    expect(onContinueAsGuest).toHaveBeenCalledTimes(1);
+    expect(useAuthStore.getState().currentUserId).toBeNull();
+  });
 
   it('shows a generic error for a wrong password', async () => {
     const root = await renderScreen();

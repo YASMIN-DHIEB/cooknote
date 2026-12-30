@@ -49,6 +49,7 @@ const tabBarIcons = {
 } satisfies Record<keyof MainTabParamList, ReturnType<typeof makeTabIcon>>;
 
 const OpenProfileContext = createContext<(() => void) | undefined>(undefined);
+const ExitGuestContext = createContext<(() => void) | undefined>(undefined);
 
 function LogoutButton() {
   const { colors } = useTheme();
@@ -62,15 +63,21 @@ function LogoutButton() {
 
 function HeaderActions() {
   const openProfile = useContext(OpenProfileContext);
+  const exitGuest = useContext(ExitGuestContext);
   const { colors } = useTheme();
   return (
     <View style={headerStyles.actions}>
+      {exitGuest && (
+        <Pressable accessibilityRole="button" accessibilityLabel="Exit guest" onPress={exitGuest} hitSlop={10}>
+          <Text style={{ color: colors.primary, fontWeight: '600' }}>Exit guest</Text>
+        </Pressable>
+      )}
       {openProfile && (
         <Pressable accessibilityRole="button" accessibilityLabel="Open Profile" onPress={openProfile} hitSlop={10}>
           <Text style={{ color: colors.primary, fontWeight: '600' }}>Profile</Text>
         </Pressable>
       )}
-      <LogoutButton />
+      {!exitGuest && <LogoutButton />}
     </View>
   );
 }
@@ -107,7 +114,11 @@ function CategoryRoute({ navigation, route }: NativeStackScreenProps<DiscoverSta
   );
 }
 
-function DiscoverDetailsRoute({ route }: NativeStackScreenProps<DiscoverStackParamList, 'RecipeDetails'>) {
+function AuthenticatedDiscoverDetailsRoute({
+  route,
+}: {
+  route: NativeStackScreenProps<DiscoverStackParamList, 'RecipeDetails'>['route'];
+}) {
   const { recipes, status, retry } = useRecipeCatalogue();
   const { ids, toggle } = useRecipeFavorites();
   const recipe = recipes.find(item => item.id === route.params.recipeId);
@@ -123,12 +134,41 @@ function DiscoverDetailsRoute({ route }: NativeStackScreenProps<DiscoverStackPar
   );
 }
 
-function DiscoverNavigator() {
+function GuestDiscoverDetailsRoute({
+  route,
+}: {
+  route: NativeStackScreenProps<DiscoverStackParamList, 'RecipeDetails'>['route'];
+}) {
+  const { recipes, status, retry } = useRecipeCatalogue();
+  const recipe = recipes.find(item => item.id === route.params.recipeId);
+  if (status !== 'success') return <CataloguePending status={status} retry={retry} />;
+  if (!recipe) return <AppText style={{ padding: 20 }}>This recipe could not be found.</AppText>;
+  return (
+    <RecipeDetailsScreen
+      recipeId={route.params.recipeId}
+      recipe={recipe}
+      showShoppingAction={false}
+    />
+  );
+}
+
+function DiscoverDetailsRoute({
+  route,
+  isGuest,
+}: NativeStackScreenProps<DiscoverStackParamList, 'RecipeDetails'> & { isGuest: boolean }) {
+  return isGuest
+    ? <GuestDiscoverDetailsRoute route={route} />
+    : <AuthenticatedDiscoverDetailsRoute route={route} />;
+}
+
+function DiscoverNavigator({ isGuest }: { isGuest: boolean }) {
   return (
     <DiscoverStack.Navigator screenOptions={stackOptions}>
       <DiscoverStack.Screen name="Discover" component={DiscoverRoute} />
       <DiscoverStack.Screen name="Category" component={CategoryRoute} />
-      <DiscoverStack.Screen name="RecipeDetails" component={DiscoverDetailsRoute} />
+      <DiscoverStack.Screen name="RecipeDetails">
+        {props => <DiscoverDetailsRoute {...props} isGuest={isGuest} />}
+      </DiscoverStack.Screen>
     </DiscoverStack.Navigator>
   );
 }
@@ -343,12 +383,21 @@ function JournalNavigator() {
   );
 }
 
-export function MainTabsNavigator({ onOpenProfile }: { onOpenProfile?: () => void }) {
+export function MainTabsNavigator({
+  onOpenProfile,
+  isGuest = false,
+  onExitGuest,
+}: {
+  onOpenProfile?: () => void;
+  isGuest?: boolean;
+  onExitGuest?: () => void;
+}) {
   // Prefetch once while keeping non-recipe tabs available.
   useRecipeCatalogue();
   const { colors } = useTheme();
   return (
     <OpenProfileContext.Provider value={onOpenProfile}>
+    <ExitGuestContext.Provider value={isGuest ? onExitGuest : undefined}>
     <Tabs.Navigator screenOptions={({ route }) => ({
       headerShown: false,
       tabBarActiveTintColor: colors.primary,
@@ -358,15 +407,22 @@ export function MainTabsNavigator({ onOpenProfile }: { onOpenProfile?: () => voi
       tabBarLabelStyle: headerStyles.tabLabel,
       tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
     })}>
-      <Tabs.Screen name="DiscoverTab" component={DiscoverNavigator} options={{ title: 'Discover', tabBarAccessibilityLabel: 'Discover' }} />
-      <Tabs.Screen name="MyRecipesTab" component={MyRecipesNavigator} options={{ title: 'My Recipes', tabBarAccessibilityLabel: 'My Recipes' }} />
-      <Tabs.Screen
-        name="ShoppingTab"
-        component={ShoppingListScreen}
-        options={{ title: 'Shopping', tabBarAccessibilityLabel: 'Shopping', headerShown: true, ...stackOptions }}
-      />
-      <Tabs.Screen name="JournalTab" component={JournalNavigator} options={{ title: 'Journal', tabBarAccessibilityLabel: 'Journal' }} />
+      <Tabs.Screen name="DiscoverTab" options={{ title: 'Discover', tabBarAccessibilityLabel: 'Discover' }}>
+        {() => <DiscoverNavigator isGuest={isGuest} />}
+      </Tabs.Screen>
+      {!isGuest && (
+        <>
+          <Tabs.Screen name="MyRecipesTab" component={MyRecipesNavigator} options={{ title: 'My Recipes', tabBarAccessibilityLabel: 'My Recipes' }} />
+          <Tabs.Screen
+            name="ShoppingTab"
+            component={ShoppingListScreen}
+            options={{ title: 'Shopping', tabBarAccessibilityLabel: 'Shopping', headerShown: true, ...stackOptions }}
+          />
+          <Tabs.Screen name="JournalTab" component={JournalNavigator} options={{ title: 'Journal', tabBarAccessibilityLabel: 'Journal' }} />
+        </>
+      )}
     </Tabs.Navigator>
+    </ExitGuestContext.Provider>
     </OpenProfileContext.Provider>
   );
 }

@@ -11,7 +11,7 @@
     "ingredients": [{ "name": "eggs", "quantity": 4, "unit": "pieces" }, { "name": "tomatoes", "quantity": 3, "unit": "pieces" }, { "name": "green pepper", "quantity": 1, "unit": "piece" }],
     "instructions": ["Soften the pepper in a pan, then add chopped tomatoes and spices.", "Make wells in the sauce, add the eggs, cover, and cook until set."],
     "tags": ["vegetarian", "tunisian", "one-pan"],
-    "image": null
+    "image": "breakfast-shakshuka-mychoice.jpg"
   },
   {
     "id": "breakfast-oatmeal-banana",
@@ -25,7 +25,7 @@
     "ingredients": [{ "name": "rolled oats", "quantity": 100, "unit": "g" }, { "name": "milk", "quantity": 300, "unit": "ml" }, { "name": "banana", "quantity": 1, "unit": "piece" }],
     "instructions": ["Simmer oats and milk while stirring until creamy.", "Serve with sliced banana and cinnamon."],
     "tags": ["vegetarian", "quick"],
-    "image": null
+    "image": "banane.jpg"
   },
   {
     "id": "breakfast-yogurt-fruit-bowl",
@@ -39,7 +39,7 @@
     "ingredients": [{ "name": "plain yogurt", "quantity": 200, "unit": "g" }, { "name": "mixed fruit", "quantity": 150, "unit": "g" }, { "name": "honey", "quantity": 1, "unit": "tbsp" }],
     "instructions": ["Spoon yogurt into a bowl.", "Top with chopped fruit, honey, and nuts."],
     "tags": ["vegetarian", "no-cook"],
-    "image": null
+    "image": "yagurt.jpg"
   },
   {
     "id": "breakfast-herb-omelette",
@@ -53,7 +53,7 @@
     "ingredients": [{ "name": "eggs", "quantity": 3, "unit": "pieces" }, { "name": "parsley", "quantity": 2, "unit": "tbsp" }, { "name": "grated cheese", "quantity": 30, "unit": "g" }],
     "instructions": ["Beat the eggs with chopped parsley and cheese.", "Cook in a lightly oiled pan until just set, then fold."],
     "tags": ["vegetarian", "quick"],
-    "image": null
+    "image": "omlette.jpg"
   },
   {
     "id": "lunch-tunisian-brik",
@@ -67,7 +67,7 @@
     "ingredients": [{ "name": "brik pastry sheets", "quantity": 4, "unit": "sheets" }, { "name": "tuna", "quantity": 120, "unit": "g" }, { "name": "eggs", "quantity": 4, "unit": "pieces" }],
     "instructions": ["Place tuna and mashed cooked potato on each pastry sheet.", "Add an egg, fold carefully, and fry until golden and crisp."],
     "tags": ["tunisian", "crispy"],
-    "image": null
+    "image": "brik.jpg"
   },
   {
     "id": "lunch-chickpea-salad",
@@ -81,7 +81,7 @@
     "ingredients": [{ "name": "cooked chickpeas", "quantity": 400, "unit": "g" }, { "name": "cucumber", "quantity": 1, "unit": "piece" }, { "name": "lemon juice", "quantity": 2, "unit": "tbsp" }],
     "instructions": ["Dice the cucumber and tomatoes and chop the herbs.", "Toss with chickpeas, lemon juice, olive oil, and seasoning."],
     "tags": ["vegan", "no-cook", "quick"],
-    "image": null
+    "image": "salade.jpg"
   },
   {
     "id": "lunch-lentil-soup",
@@ -95,7 +95,7 @@
     "ingredients": [{ "name": "red lentils", "quantity": 250, "unit": "g" }, { "name": "onion", "quantity": 1, "unit": "piece" }, { "name": "vegetable stock", "quantity": 1, "unit": "L" }],
     "instructions": ["Cook onion with cumin, then stir in rinsed lentils.", "Add stock and simmer until the lentils are soft; blend if desired."],
     "tags": ["vegan", "one-pot"],
-    "image": null
+    "image": "soupe.jpg"
   },
   {
     "id": "lunch-tuna-pasta-salad",
@@ -109,7 +109,7 @@
     "ingredients": [{ "name": "short pasta", "quantity": 250, "unit": "g" }, { "name": "tuna", "quantity": 1, "unit": "can" }, { "name": "sweetcorn", "quantity": 100, "unit": "g" }],
     "instructions": ["Cook pasta, drain, and cool under running water.", "Mix with tuna, sweetcorn, yogurt, and lemon."],
     "tags": ["quick", "meal-prep"],
-    "image": null
+    "image": "tuna_pasta.jpg"
   },
   {
     "id": "dinner-couscous-vegetables",
@@ -123,7 +123,7 @@
     "ingredients": [{ "name": "couscous", "quantity": 300, "unit": "g" }, { "name": "carrots", "quantity": 2, "unit": "pieces" }, { "name": "chickpeas", "quantity": 200, "unit": "g" }],
     "instructions": ["Simmer chopped vegetables and chickpeas with tomato and spices.", "Steam or soak couscous according to its package, then serve with vegetables."],
     "tags": ["vegetarian", "tunisian"],
-    "image": null
+    "image": "vcouscous.jpg"
   },
   {
     "id": "dinner-chicken-tagine",
@@ -137,7 +137,7 @@
     "ingredients": [{ "name": "chicken thighs", "quantity": 700, "unit": "g" }, { "name": "green olives", "quantity": 100, "unit": "g" }, { "name": "preserved lemon", "quantity": 1, "unit": "piece" }],
     "instructions": ["Brown chicken with onion and spices.", "Add a little stock, olives, and lemon, then cover and braise until tender."],
     "tags": ["dairy-free", "one-pot"],
-    "image": null
+    "image": "chiken.jpg"
   },
   {
     "id": "dinner-tomato-baked-fish",
@@ -151,7 +151,7 @@
     "ingredients": [{ "name": "white fish fillets", "quantity": 2, "unit": "pieces" }, { "name": "tomatoes", "quantity": 2, "unit": "pieces" }, { "name": "garlic", "quantity": 2, "unit": "cloves" }],
     "instructions": ["Arrange fish in a baking dish with sliced tomatoes and garlic.", "Drizzle with olive oil and bake until the fish flakes easily."],
     "tags": ["gluten-free", "dairy-free"],
-    "image": null
+    "image": "fish.jpg"
   },
   {
     "id": "dinner-vegetable-curry",
@@ -165,7 +165,7 @@
     "ingredients": [{ "name": "chickpeas", "quantity": 300, "unit": "g" }, { "name": "coconut milk", "quantity": 400, "unit": "ml" }, { "name": "mixed vegetables", "quantity": 400, "unit": "g" }],
     "instructions": ["Cook curry spices briefly, then add vegetables and chickpeas.", "Pour in coconut milk and simmer until the vegetables are tender."],
     "tags": ["vegan", "one-pot"],
-    "image": null
+    "image": "vegetable.jpg"
   },
   {
     "id": "dinner-pasta-tomato-basil",
@@ -179,7 +179,7 @@
     "ingredients": [{ "name": "pasta", "quantity": 300, "unit": "g" }, { "name": "crushed tomatoes", "quantity": 400, "unit": "g" }, { "name": "fresh basil", "quantity": 10, "unit": "g" }],
     "instructions": ["Cook pasta in salted water until al dente.", "Simmer tomatoes with garlic, toss with pasta, and finish with basil."],
     "tags": ["vegetarian", "quick"],
-    "image": null
+    "image": "pastatomate.jpg"
   },
   {
     "id": "dessert-orange-cake",
@@ -193,7 +193,7 @@
     "ingredients": [{ "name": "flour", "quantity": 250, "unit": "g" }, { "name": "orange", "quantity": 1, "unit": "piece" }, { "name": "olive oil", "quantity": 120, "unit": "ml" }],
     "instructions": ["Whisk eggs and sugar, then mix in orange zest, juice, and olive oil.", "Fold in flour and bake until a skewer comes out clean."],
     "tags": ["vegetarian", "citrus"],
-    "image": null
+    "image": "cakeo.jpg"
   },
   {
     "id": "dessert-date-energy-bites",
@@ -207,7 +207,7 @@
     "ingredients": [{ "name": "soft dates", "quantity": 200, "unit": "g" }, { "name": "sesame seeds", "quantity": 40, "unit": "g" }, { "name": "almonds", "quantity": 60, "unit": "g" }],
     "instructions": ["Blend dates and almonds until the mixture holds together.", "Roll into small balls and coat with sesame seeds."],
     "tags": ["vegan", "no-bake", "tunisian"],
-    "image": null
+    "image": "dates.jpg"
   },
   {
     "id": "dessert-apple-crumble",
@@ -221,7 +221,7 @@
     "ingredients": [{ "name": "apples", "quantity": 5, "unit": "pieces" }, { "name": "rolled oats", "quantity": 100, "unit": "g" }, { "name": "butter", "quantity": 80, "unit": "g" }],
     "instructions": ["Slice apples and place them in a baking dish with cinnamon.", "Rub butter into oats and flour, scatter on top, and bake until golden."],
     "tags": ["vegetarian", "baked"],
-    "image": null
+    "image": "crumbul.jpg"
   },
   {
     "id": "dessert-chocolate-mousse",
@@ -235,7 +235,7 @@
     "ingredients": [{ "name": "dark chocolate", "quantity": 150, "unit": "g" }, { "name": "eggs", "quantity": 3, "unit": "pieces" }, { "name": "sugar", "quantity": 20, "unit": "g" }],
     "instructions": ["Melt chocolate and let it cool slightly.", "Fold in whipped egg whites, divide into cups, and chill until set."],
     "tags": ["vegetarian", "make-ahead"],
-    "image": null
+    "image": "moussec.jpg"
   },
   {
     "id": "snack-harissa-carrots",
@@ -249,7 +249,7 @@
     "ingredients": [{ "name": "carrots", "quantity": 500, "unit": "g" }, { "name": "harissa", "quantity": 1, "unit": "tsp" }, { "name": "honey", "quantity": 1, "unit": "tbsp" }],
     "instructions": ["Cut carrots into batons and toss with oil, harissa, and honey.", "Roast until browned at the edges and tender."],
     "tags": ["vegetarian", "tunisian"],
-    "image": null
+    "image": "carrotte.jpg"
   },
   {
     "id": "snack-hummus",
@@ -263,7 +263,7 @@
     "ingredients": [{ "name": "cooked chickpeas", "quantity": 400, "unit": "g" }, { "name": "tahini", "quantity": 2, "unit": "tbsp" }, { "name": "lemon juice", "quantity": 2, "unit": "tbsp" }],
     "instructions": ["Blend chickpeas, tahini, lemon, garlic, and a splash of water.", "Adjust seasoning and serve with a drizzle of olive oil."],
     "tags": ["vegan", "no-cook"],
-    "image": null
+    "image": "crumy.jpg"
   },
   {
     "id": "snack-spiced-popcorn",
@@ -277,7 +277,7 @@
     "ingredients": [{ "name": "popcorn kernels", "quantity": 75, "unit": "g" }, { "name": "olive oil", "quantity": 1, "unit": "tbsp" }, { "name": "smoked paprika", "quantity": 0.5, "unit": "tsp" }],
     "instructions": ["Heat oil and kernels in a covered pot until popping slows.", "Toss with paprika and salt while warm."],
     "tags": ["vegan", "quick"],
-    "image": null
+    "image": "popcorn.jpg"
   },
   {
     "id": "snack-cucumber-yogurt-dip",
@@ -291,6 +291,6 @@
     "ingredients": [{ "name": "plain yogurt", "quantity": 250, "unit": "g" }, { "name": "cucumber", "quantity": 1, "unit": "piece" }, { "name": "fresh mint", "quantity": 1, "unit": "tbsp" }],
     "instructions": ["Grate cucumber and squeeze out excess liquid.", "Stir into yogurt with chopped mint, garlic, and salt."],
     "tags": ["vegetarian", "no-cook"],
-    "image": null
+    "image": "cucumbr.jpg"
   }
 ]
